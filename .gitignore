@@ -1,0 +1,18 @@
+# Compilare și dependențe locale
+build/
+dist/
+node_modules/
+.gradle/
+ArduinoGamepad/*.ino.bin
+ArduinoGamepad/*.ino.elf
+ArduinoGamepad/*.ino.map
+
+# Configurări și chei locale
+local.properties
+.env
+*.jks
+*.keystore
+
+# Fișiere generate de sistemul de operare
+Thumbs.db
+.DS_Store
