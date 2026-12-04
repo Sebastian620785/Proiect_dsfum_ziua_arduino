@@ -17,6 +17,18 @@ const Pad = {
   y: 0,
   at: 0,
   wifiSource: null,
+  playerName: '',
+  playerAvatar: '',
+  playerPid: '',
+  bleLocked: false,
+  port: null,
+  reader: null,
+  writer: null,
+  ledState: 'MENU',
+  _encoder: new TextEncoder(),
+  _pipePromise: null,
+  _closePromise: null,
+  _starting: false,
 
   fresh() {
     return this.open && this.phone && performance.now() - this.at < PAD_TIMEOUT_MS;
@@ -28,6 +40,33 @@ const Pad = {
     const via = this.wifiSource ? 'Wi-Fi' : 'ESP32';
     if (!this.fresh()) return 'Conectat prin ' + via + ' · așteptăm telefonul';
     return 'Telefon conectat prin ' + via;
+  },
+
+  setLed(mode) {
+    const isPulse = mode === 'HIT' || mode === 'STAR';
+    if (!isPulse) {
+      if (this.ledState === mode && this.writer) return;
+      this.ledState = mode;
+    }
+    if (!this.writer) return;
+    this.writer.write(this._encoder.encode('L:' + mode + '\n')).catch(() => {});
+  },
+
+  setBleLock(locked) {
+    this.bleLocked = !!locked;
+    if (!this.writer) return;
+    this.writer.write(this._encoder.encode(this.bleLocked ? 'B:LOCK\n' : 'B:OPEN\n')).catch(() => {});
+  },
+
+  kickAll() {
+    this.phone = false;
+    this.x = 0;
+    this.y = 0;
+    this.playerName = '';
+    this.playerAvatar = '';
+    this.playerPid = '';
+    if (!this.writer) return;
+    this.writer.write(this._encoder.encode('B:KICK\n')).catch(() => {});
   },
 
   async connect() {
@@ -62,7 +101,7 @@ const Pad = {
       this.wifi();
       return;
     }
-    if (!('serial' in navigator) || this.open) return;
+    if (!('serial' in navigator) || this.open || this._starting) return;
     try {
       const ports = await navigator.serial.getPorts();
       if (ports.length) await this.start(ports[0]);
@@ -70,17 +109,77 @@ const Pad = {
     }
   },
 
+  async close() {
+    if (this._closePromise) return this._closePromise;
+    const port = this.port;
+    const reader = this.reader;
+    const writer = this.writer;
+    const pipe = this._pipePromise;
+    if (!port && !reader && !writer) return;
+    this.open = false;
+    this.phone = false;
+    this.reader = null;
+    this.writer = null;
+    this.port = null;
+    this._pipePromise = null;
+    this._closePromise = (async () => {
+      if (reader) {
+        try { await reader.cancel(); } catch (e) {}
+        try { reader.releaseLock(); } catch (e) {}
+      }
+      if (pipe) {
+        try { await pipe; } catch (e) {}
+      }
+      if (writer) {
+        try { writer.releaseLock(); } catch (e) {}
+      }
+      if (port) {
+        try { await port.close(); } catch (e) {}
+      }
+    })();
+    try {
+      await this._closePromise;
+    } finally {
+      this._closePromise = null;
+    }
+  },
+
   async start(port) {
-    if (this.open) return;
-    await port.open({ baudRate: 115200 });
+    if (this.open || this._starting) return;
+    this._starting = true;
+    let opened = false;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        await port.open({ baudRate: 115200 });
+        opened = true;
+        break;
+      } catch (e) {
+        if (attempt < 5) {
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+    }
+    this._starting = false;
+    if (!opened) return;
+
+    this.port = port;
     this.open = true;
+    if (port.writable) {
+      this.writer = port.writable.getWriter();
+      this.writer.write(this._encoder.encode('L:' + this.ledState + '\n')).catch(() => {});
+      if (this.bleLocked) {
+        this.writer.write(this._encoder.encode('B:LOCK\n')).catch(() => {});
+      }
+    }
     const decoder = new TextDecoderStream();
-    port.readable.pipeTo(decoder.writable).catch(() => {});
-    const reader = decoder.readable.getReader();
+    this._pipePromise = port.readable.pipeTo(decoder.writable).catch(() => {});
+    this.reader = decoder.readable.getReader();
     let buf = '';
     let skip = false;
     try {
       while (true) {
+        const reader = this.reader;
+        if (!reader) break;
         const { value, done } = await reader.read();
         if (done) break;
         buf += value;
@@ -96,12 +195,8 @@ const Pad = {
         }
       }
     } catch (e) {
-    }
-    this.open = false;
-    this.phone = false;
-    try {
-      await port.close();
-    } catch (e) {
+    } finally {
+      await this.close();
     }
   },
 
@@ -119,5 +214,18 @@ const Pad = {
     this.x = this.phone ? clamp((Number(s.x) || 0) / 1000, -1, 1) : 0;
     this.y = this.phone ? clamp((Number(s.y) || 0) / 1000, -1, 1) : 0;
     this.at = performance.now();
+
+    const rawName = typeof s.name === 'string' ? s.name : (typeof m.name === 'string' ? m.name : '');
+    const rawAvatar = typeof s.avatar === 'string' ? s.avatar : (typeof m.avatar === 'string' ? m.avatar : '');
+    const rawPid = typeof s.pid === 'string' ? s.pid : (typeof m.pid === 'string' ? m.pid : '');
+    const cleanName = rawName.trim().replace(/\s+/g, ' ').slice(0, 16);
+    const cleanPid = rawPid.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 10);
+    if (cleanName) this.playerName = cleanName;
+    if (rawAvatar && rawAvatar.trim()) this.playerAvatar = rawAvatar.trim();
+    if (cleanPid) this.playerPid = cleanPid;
   }
 };
+
+window.addEventListener('pagehide', () => {
+  Pad.close();
+});

@@ -20,6 +20,8 @@ export class Controls {
     this.keys = new Set();
     this.pressed = new Set();
     this.ports = 0;
+    this.openPorts = new Map();
+    this.closing = false;
     this.players = [0, 1].map(() => ({ x: 0, y: 0, fire: false, fireHeld: false, navX: 0, hold: 0, confirm: false, armed: false, source: 'tastatură', phone: null, latch: false }));
     this.reconnect();
     addEventListener('keydown', e => {
@@ -108,13 +110,28 @@ export class Controls {
   }
 
   async open(port) {
-    try {
-      await port.open({ baudRate: 115200 });
-    } catch (e) {
+    if (this.openPorts.has(port) || this.closing) return;
+    let opened = false;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (this.closing) return;
+      try {
+        await port.open({ baudRate: 115200 });
+        opened = true;
+        break;
+      } catch (e) {
+        if (attempt < 5) await new Promise(r => setTimeout(r, 250));
+      }
+    }
+    if (!opened || this.closing) {
+      if (opened) {
+        try { await port.close(); } catch (e) {}
+      }
       return;
     }
-    this.ports++;
-    this.read(port);
+    const entry = { port, reader: null, pipeDone: null };
+    this.openPorts.set(port, entry);
+    this.ports = this.openPorts.size;
+    this.read(port, entry);
   }
 
   async connect() {
@@ -125,19 +142,42 @@ export class Controls {
     let port;
     try {
       port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 115200 });
     } catch (e) {
       return;
     }
-    this.ports++;
-    this.read(port);
+    await this.open(port);
   }
 
-  async read(port) {
+  async closeAll() {
+    this.closing = true;
+    const entries = Array.from(this.openPorts.values());
+    this.openPorts.clear();
+    this.ports = 0;
+    this.players.forEach(p => { p.phone = null; });
+    const closingAll = Promise.all(entries.map(async entry => {
+      try {
+        if (entry.reader) await entry.reader.cancel();
+      } catch (e) {}
+      try {
+        if (entry.pipeDone) await entry.pipeDone;
+      } catch (e) {}
+      try {
+        if (entry.reader) entry.reader.releaseLock();
+      } catch (e) {}
+      try {
+        await entry.port.close();
+      } catch (e) {}
+    }));
+    await Promise.race([closingAll, new Promise(r => setTimeout(r, 600))]);
+  }
+
+  async read(port, entry) {
     const slot = { player: null };
     const decoder = new TextDecoderStream();
-    port.readable.pipeTo(decoder.writable).catch(() => {});
+    const pipeDone = port.readable.pipeTo(decoder.writable).catch(() => {});
     const reader = decoder.readable.getReader();
+    entry.reader = reader;
+    entry.pipeDone = pipeDone;
     let buf = '';
     try {
       while (true) {
@@ -152,9 +192,12 @@ export class Controls {
         if (buf.length > 2048) buf = '';
       }
     } catch (e) {
+    } finally {
+      try { reader.releaseLock(); } catch (e) {}
+      this.openPorts.delete(port);
+      this.ports = this.openPorts.size;
+      if (slot.player !== null) this.players[slot.player].phone = null;
     }
-    this.ports--;
-    if (slot.player !== null) this.players[slot.player].phone = null;
   }
 
   line(slot, text) {

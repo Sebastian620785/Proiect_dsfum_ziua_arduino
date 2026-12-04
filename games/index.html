@@ -4,40 +4,145 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ZiuaPad Arcade</title>
-  <link rel="stylesheet" href="css/style.css?v=202612041602">
+  <link rel="stylesheet" href="css/style.css?v=202612042200">
 </head>
 <body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- 1. Modal opțional: Profil (editare manuală fără telefon) -->
+  <div id="profile" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card profile-card">
+      <div class="profile-head">
+        <h2>Profil jucător</h2>
+        <button type="button" id="closeProfile" class="btn-close" aria-label="Închide">×</button>
+      </div>
+      <p class="profile-sub">Numele și avatarul vin automat de pe telefon, sau le poți seta manual aici.</p>
+
+      <form id="profileForm" autocomplete="off">
+        <div class="field-row">
+          <label for="nickname">Nume</label>
+          <div class="input-wrap">
+            <input id="nickname" type="text" maxlength="16" placeholder="ex. Pilot 07" spellcheck="false" />
+            <button type="button" id="randomName" class="btn-chip">Alt nume</button>
+          </div>
+          <span id="nameHint" class="field-hint">2–16 caractere (sau lasă gol pentru un nume automat)</span>
+        </div>
+
+        <div class="avatar-section">
+          <span class="section-label">Avatar</span>
+          <div id="avatarGrid" class="avatar-grid" role="radiogroup" aria-label="Alege avatarul"></div>
+        </div>
+
+        <div class="profile-actions">
+          <button type="submit" id="enterArena" class="btn-primary">Salvează</button>
+          <button type="button" id="cancelProfile" class="btn-secondary">Înapoi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Meniu jocuri -->
   <div id="menu" class="screen">
     <header>
-      <h1>ZiuaPad <span>Arcade</span></h1>
-      <p>Înclină telefonul și joacă!</p>
+      <div class="top-strip">
+        <button type="button" class="player-badge" id="playerBadge" title="Editează numele și avatarul">
+          <img id="playerAvatar" alt="" />
+          <strong id="playerName">Pilot 01</strong>
+        </button>
+
+        <div class="title-block">
+          <h1>ZiuaPad <span>Arcade</span></h1>
+          <p>Înclină telefonul și joacă!</p>
+        </div>
+
+        <div class="top-actions">
+          <button id="openPodium" class="btn-pill btn-gold">Podium</button>
+          <button id="muteBtn" class="btn-pill btn-white">Sunet: On</button>
+          <button id="newPlayerBtn" class="btn-pill btn-coral">Alt jucător</button>
+        </div>
+      </div>
+
       <div class="pad">
         <button id="connect">Conectează telefonul (ESP32)</button>
         <button id="wifi" class="alt">Telefon prin Wi-Fi (test)</button>
+        <button id="bleLockBtn" class="alt" title="Blochează sau permite conectarea altor telefoane">BLE: Deschis</button>
+        <button id="bleKickBtn" class="alt" title="Deconectează toate telefoanele de la ESP32">Deconectează telefoanele</button>
         <span id="padStatus"></span>
       </div>
     </header>
     <main id="cards"></main>
-    <footer>Telefon: înclini stânga / dreapta = alegi jocul · ții înainte = pornești · Tastatură: ← → și Enter · Esc = meniu</footer>
+    <footer>Telefon: înclini stânga / dreapta = alegi jocul · Click sau Enter = pornești · Esc = meniu</footer>
   </div>
 
+  <!-- 3. Ecran de joc -->
   <div id="play" class="screen hidden">
     <div class="bar">
-      <button id="back">← Meniu</button>
+      <button id="back" class="btn-exit">← Meniu</button>
+      <div class="bar-player">
+        <img id="playAvatar" alt="" />
+        <span id="playPlayerName"></span>
+      </div>
       <h2 id="title"></h2>
       <span id="keys"></span>
     </div>
     <canvas id="stage" width="1920" height="1080"></canvas>
+
+    <!-- Final de rundă -->
+    <div id="resultOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card result-card">
+        <div class="result-top">
+          <img id="resAvatar" class="res-avatar" alt="" />
+          <div>
+            <h2 id="resTitle">Rundă încheiată</h2>
+            <p id="resSub" class="res-sub"></p>
+          </div>
+        </div>
+
+        <div class="res-score-box">
+          <strong id="resScore">0 pct</strong>
+          <span id="resRank" class="res-rank">Locul 1</span>
+        </div>
+
+        <div class="mini-podium">
+          <h3>Podium — <span id="resGameName"></span></h3>
+          <div id="resPodiumList" class="podium-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="playAgainBtn" class="btn-primary">Joacă din nou</button>
+          <button id="toMenuBtn" class="btn-secondary">Meniu</button>
+          <button id="resNewPlayerBtn" class="btn-coral-solid">Alt jucător</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script src="js/draw.js?v=202612041602"></script>
-  <script src="js/pad.js?v=202612041602"></script>
-  <script src="js/input.js?v=202612041602"></script>
-  <script src="js/games/curse.js?v=202612041602"></script>
-  <script src="js/games/labirint.js?v=202612041602"></script>
-  <script src="js/games/spatiu.js?v=202612041602"></script>
-  <script src="js/games/elicopter.js?v=202612041602"></script>
-  <script src="js/games/postere.js?v=202612041602"></script>
-  <script src="js/main.js?v=202612041602"></script>
+  <!-- 4. Podium -->
+  <div id="podiumOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card podium-modal">
+      <div class="podium-modal-head">
+        <h2>Podium</h2>
+        <button id="closePodium" class="btn-close" aria-label="Închide">×</button>
+      </div>
+      <div id="podiumTabs" class="podium-tabs"></div>
+      <div id="podiumContent" class="podium-list"></div>
+      <div class="podium-modal-foot">
+        <button id="resetPodiumBtn" class="btn-reset">Resetează scorurile</button>
+        <button id="closePodiumBottom" class="btn-secondary">Înapoi</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/draw.js?v=202612042200"></script>
+  <script src="js/arcade.js?v=202612042200"></script>
+  <script src="js/pad.js?v=202612042200"></script>
+  <script src="js/input.js?v=202612042200"></script>
+  <script src="js/games/curse.js?v=202612042200"></script>
+  <script src="js/games/labirint.js?v=202612042200"></script>
+  <script src="js/games/spatiu.js?v=202612042200"></script>
+  <script src="js/games/elicopter.js?v=202612042200"></script>
+  <script src="js/games/doodle.js?v=202612042200"></script>
+  <script src="js/games/postere.js?v=202612042200"></script>
+  <script src="js/main.js?v=202612042200"></script>
 </body>
 </html>

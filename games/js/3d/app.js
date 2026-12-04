@@ -36,12 +36,34 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+let leaving = false;
+async function goMenu() {
+  if (leaving) return;
+  leaving = true;
+  await controls.closeAll();
+  location.href = 'index.html';
+}
+
+const backLink = document.getElementById('back') || document.querySelector('#topbar a');
+if (backLink) {
+  backLink.addEventListener('click', e => {
+    e.preventDefault();
+    goMenu();
+  });
+}
+addEventListener('pagehide', () => {
+  controls.closeAll();
+});
+
 document.getElementById('connect').addEventListener('click', e => {
   e.currentTarget.blur();
   controls.connect();
 });
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') location.href = 'index.html';
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    goMenu();
+  }
   if (e.code === 'KeyB' && game.phase === 'select') game.setBot(1, !game.bot[1]);
 });
 

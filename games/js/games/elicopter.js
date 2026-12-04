@@ -59,28 +59,96 @@ function drawHeli(ctx, x, y, tilt, t) {
 }
 
 class Elicopter {
-  constructor() {
+  constructor(opts) {
+    this.preview = !!(opts && opts.preview);
     this.t = 0;
-    this.y = H / 2;
-    this.vy = 0;
+    this.y = H / 2 - 20;
+    this.vy = -120;
+    this.flapArmed = true;
     this.towers = [];
     this.stars = [];
+    this.hearts = [];
     this.fx = new Particles();
     this.shake = 0;
     this.score = 0;
     this.passed = 0;
-    this.timer = 0.6;
+    this.lives = 3;
+    this.maxLives = 3;
+    this.invuln = 0;
+    this.done = false;
+    this.result = null;
+    this.timer = 1.5;
     this.off1 = 0;
     this.off2 = 0;
     this.clouds = [];
     for (let i = 0; i < 6; i++) this.clouds.push({ x: rand(0, W), y: rand(40, 260), s: rand(0.6, 1.2), v: rand(15, 40) });
   }
 
+  doFlap() {
+    this.vy = -315;
+    if (!this.preview && typeof SFX !== 'undefined') SFX.flap();
+    this.fx.burst(HELI_X - 10, this.y + 26, ['#ffffff', '#d6f4ff', '#ffd23f'], 7, 120);
+  }
+
+  takeHit() {
+    if (this.preview || this.invuln > 0) return;
+    this.lives = Math.max(0, this.lives - 1);
+    this.invuln = 1.8;
+    this.shake = 0.55;
+    if (typeof Pad !== 'undefined') {
+      Pad.setLed(String(this.lives));
+      Pad.setLed('HIT');
+    }
+    if (typeof SFX !== 'undefined') SFX.hit();
+    this.fx.burst(HELI_X + 16, this.y, ['#ffd23f', '#ff9f1c', '#ffffff'], 22, 260);
+    this.fx.text(HELI_X, this.y - 60, '-1 ♥', '#ff5d73', 34);
+    if (this.lives <= 0) {
+      this.done = true;
+      this.result = { value: this.score, unit: 'pct', reason: 'out_of_lives' };
+    }
+  }
+
   update(dt, inp) {
     this.t += dt;
-    this.vy = approach(this.vy, -inp.y * 320, 4, dt);
-    this.y = clamp(this.y + this.vy * dt, 60, H - 84);
-    const sp = 230;
+    this.fx.update(dt);
+    this.shake = Math.max(0, this.shake - dt);
+    if (this.done) return;
+
+    if (!this.preview) {
+      this.invuln = Math.max(0, this.invuln - dt);
+    }
+
+    const level = 1 + Math.floor(this.t / 12);
+    const diff = this.preview ? 0.15 : clamp(this.t / 45, 0, 2.2);
+
+    // Salt Flappy Bird: instant pe Space/↑/W sau la fiecare înclinare + revenire pe telefon
+    const keyFlap = !this.preview && typeof Input !== 'undefined' && !Input.phone && Input.consumeFlap();
+    if (keyFlap) {
+      this.doFlap();
+    } else {
+      if (inp.y < 0.12) {
+        this.flapArmed = true;
+      } else if (this.flapArmed && inp.y > 0.25) {
+        this.flapArmed = false;
+        this.doFlap();
+      }
+    }
+
+    const grav = 500 + (this.preview ? 0 : Math.min(160, this.t * 3));
+    this.vy = Math.min(390, this.vy + grav * dt);
+    this.y += this.vy * dt;
+
+    if (this.y < 52) {
+      this.y = 52;
+      this.vy = Math.max(0, this.vy);
+    } else if (this.y > H - 64) {
+      this.y = H - 64;
+      this.vy = -270;
+      this.takeHit();
+      if (this.done) return;
+    }
+
+    const sp = this.preview ? 210 : Math.min(580, 210 + this.t * 6.5);
     this.off1 += sp * 0.25 * dt;
     this.off2 += sp * 0.6 * dt;
 
@@ -94,47 +162,79 @@ class Elicopter {
 
     this.timer -= dt;
     if (this.timer <= 0) {
-      this.timer = 1.7;
-      const gap = 210;
-      const mid = rand(150, H - 180);
+      this.timer = Math.max(0.82, 420 / sp);
+      const gap = Math.max(155, 250 - diff * 48);
+      const mid = rand(155, H - 175);
       this.towers.push({ x: W + 60, top: mid - gap / 2, bot: mid + gap / 2, c: pick(['#8b5cf6', '#2ec4b6', '#ff5d73', '#3fa9f5']), hit: false, passed: false });
-      this.stars.push({ x: W + 60, y: mid, got: false });
+      const isGold = !this.preview && Math.random() < 0.22;
+      this.stars.push({ x: W + 60, y: mid, got: false, gold: isGold });
+      if (!this.preview && this.lives < this.maxLives && Math.random() < 0.18) {
+        this.hearts.push({ x: W + 220, y: clamp(mid + rand(-70, 70), 110, H - 120), got: false });
+      }
     }
 
     for (const tw of this.towers) {
       tw.x -= sp * dt;
-      if (!tw.hit && Math.abs(tw.x - HELI_X) < 78 && (this.y - 30 < tw.top || this.y + 36 > tw.bot)) {
+      if (!tw.hit && Math.abs(tw.x - HELI_X) < 68 && (this.y - 24 < tw.top || this.y + 30 > tw.bot)) {
         tw.hit = true;
-        this.shake = 0.5;
-        this.fx.burst(HELI_X + 20, this.y, ['#ffd23f', '#ff9f1c', '#ffffff'], 20, 280);
-        this.fx.text(HELI_X, this.y - 60, 'BUF!', '#ff5d73');
+        if (this.preview) {
+          this.shake = 0.4;
+        } else {
+          this.takeHit();
+        }
       }
       if (!tw.passed && tw.x < HELI_X - 60) {
         tw.passed = true;
-        if (!tw.hit) this.passed++;
+        if (!tw.hit) {
+          this.passed++;
+          this.score += 5;
+        }
       }
     }
 
     for (const s of this.stars) {
       s.x -= sp * dt;
-      if (!s.got && Math.hypot(s.x - HELI_X, s.y - this.y) < 52) {
+      if (!s.got && Math.hypot(s.x - HELI_X, s.y - this.y) < 54) {
         s.got = true;
-        this.score++;
-        this.fx.burst(s.x, s.y, ['#ffd23f', '#ffffff'], 14, 220);
-        this.fx.text(s.x, s.y - 34, '+1', '#ffd23f');
+        const pts = s.gold ? 25 : 10;
+        this.score += pts;
+        if (!this.preview) {
+          if (typeof Pad !== 'undefined') Pad.setLed('STAR');
+          if (typeof SFX !== 'undefined') SFX.coin();
+        }
+        this.fx.burst(s.x, s.y, s.gold ? ['#ffd23f', '#ff9f1c', '#ffffff'] : ['#ffd23f', '#ffffff'], s.gold ? 22 : 14, 240);
+        this.fx.text(s.x, s.y - 34, '+' + pts, s.gold ? '#ff9f1c' : '#ffd23f', s.gold ? 34 : 28);
+      }
+    }
+
+    for (const h of this.hearts) {
+      h.x -= sp * dt;
+      if (!h.got && Math.hypot(h.x - HELI_X, h.y - this.y) < 48) {
+        h.got = true;
+        if (this.lives < this.maxLives) {
+          this.lives++;
+          if (typeof Pad !== 'undefined') {
+            Pad.setLed(String(this.lives));
+            Pad.setLed('STAR');
+          }
+        }
+        if (typeof SFX !== 'undefined') SFX.levelUp();
+        this.fx.burst(h.x, h.y, ['#ff5d73', '#ffffff', '#ffd23f'], 18, 220);
+        this.fx.text(h.x, h.y - 34, '+1 ♥', '#ff5d73', 32);
       }
     }
 
     this.towers = this.towers.filter(tw => tw.x > -120);
     this.stars = this.stars.filter(s => s.x > -60 && !s.got);
-    this.fx.update(dt);
-    this.shake = Math.max(0, this.shake - dt);
+    this.hearts = this.hearts.filter(h => h.x > -60 && !h.got);
+    this.level = level;
   }
 
   autopilot() {
     const next = this.towers.find(tw => tw.x > HELI_X - 70);
     const target = next ? (next.top + next.bot) / 2 : H / 2;
-    return { x: 0, y: clamp((this.y - target) / 60, -1, 1) };
+    const wantFlap = this.flapArmed && (this.y > target + 24 || (this.y > target - 6 && this.vy > 110));
+    return { x: 0, y: wantFlap ? 1 : 0 };
   }
 
   hills(ctx, off, base, amp, color, f) {
@@ -205,15 +305,22 @@ class Elicopter {
     this.hills(ctx, this.off2, 470, 26, '#5cc96b', 0.013);
     for (const tw of this.towers) this.drawTower(ctx, tw);
     for (const s of this.stars) {
-      glow(ctx, s.x, s.y, 44, 'rgba(255,255,255,0.7)');
-      star(ctx, s.x, s.y, 22, this.t * 2);
-      paint(ctx, '#ffd23f', 4);
+      glow(ctx, s.x, s.y, s.gold ? 54 : 44, s.gold ? 'rgba(255,159,28,0.65)' : 'rgba(255,255,255,0.7)');
+      star(ctx, s.x, s.y, s.gold ? 27 : 22, this.t * (s.gold ? 3.5 : 2));
+      paint(ctx, s.gold ? '#ff9f1c' : '#ffd23f', 4);
     }
-    drawHeli(ctx, HELI_X, this.y, 0.06 + this.vy / 1100, this.t);
+    for (const h of this.hearts) {
+      glow(ctx, h.x, h.y, 40, 'rgba(255,93,115,0.55)');
+      drawHeart(ctx, h.x, h.y + Math.sin(this.t * 5) * 4, 28, true);
+    }
+    if (this.invuln <= 0 || Math.floor(this.t * 16) % 2 === 0) {
+      drawHeli(ctx, HELI_X, this.y, clamp(this.vy / 900, -0.35, 0.35), this.t);
+    }
     this.fx.draw(ctx);
     ctx.restore();
 
-    pill(ctx, 20, 18, '★ ' + this.score, '#ffb703');
+    pill(ctx, 20, 18, '★ ' + this.score + ' pct', '#ffb703');
+    if (!this.preview) drawHudCenter(ctx, this.lives, this.maxLives, 'LVL ' + (this.level || 1), '#2ec4b6');
     pill(ctx, W - 20, 18, 'Turnuri: ' + this.passed, '#8b5cf6', true);
   }
 }

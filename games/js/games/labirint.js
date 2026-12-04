@@ -1,35 +1,48 @@
-const MC = 13;
-const MR = 7;
-const CELL = 60;
-const BX = (W - MC * CELL) / 2;
-const BY = 92;
+const MAZE_LEVELS = [
+  { cols: 9, rows: 5, cell: 76, stars: 4 },
+  { cols: 11, rows: 6, cell: 66, stars: 5 },
+  { cols: 13, rows: 7, cell: 58, stars: 6 }
+];
 const BALL_R = 13;
 
 class Labirint {
-  constructor() {
+  constructor(opts) {
+    this.preview = !!(opts && opts.preview);
     this.t = 0;
     this.hideTilt = true;
     this.fx = new Particles();
     this.score = 0;
     this.level = 0;
+    this.totalLevels = MAZE_LEVELS.length;
+    this.elapsed = 0;
+    this.bonusSec = 0;
+    this.done = false;
+    this.result = null;
     this.tx = 0;
     this.ty = 0;
     this.newMaze();
   }
 
   newMaze() {
+    const cfg = MAZE_LEVELS[this.preview ? 1 : clamp(this.level, 0, MAZE_LEVELS.length - 1)];
+    this.mc = cfg.cols;
+    this.mr = cfg.rows;
+    this.cell = cfg.cell;
+    this.bx0 = (W - this.mc * this.cell) / 2;
+    this.by0 = 88 + (424 - this.mr * this.cell) / 2;
+
     const cells = [];
-    for (let i = 0; i < MC * MR; i++) cells.push({ n: true, e: true, s: true, w: true, seen: false });
+    for (let i = 0; i < this.mc * this.mr; i++) cells.push({ n: true, e: true, s: true, w: true, seen: false });
     const stack = [0];
     cells[0].seen = true;
     while (stack.length) {
       const i = stack[stack.length - 1];
-      const cx = i % MC;
-      const cy = Math.floor(i / MC);
+      const cx = i % this.mc;
+      const cy = Math.floor(i / this.mc);
       const opts = [];
-      if (cy > 0 && !cells[i - MC].seen) opts.push([i - MC, 'n', 's']);
-      if (cx < MC - 1 && !cells[i + 1].seen) opts.push([i + 1, 'e', 'w']);
-      if (cy < MR - 1 && !cells[i + MC].seen) opts.push([i + MC, 's', 'n']);
+      if (cy > 0 && !cells[i - this.mc].seen) opts.push([i - this.mc, 'n', 's']);
+      if (cx < this.mc - 1 && !cells[i + 1].seen) opts.push([i + 1, 'e', 'w']);
+      if (cy < this.mr - 1 && !cells[i + this.mc].seen) opts.push([i + this.mc, 's', 'n']);
       if (cx > 0 && !cells[i - 1].seen) opts.push([i - 1, 'w', 'e']);
       if (!opts.length) {
         stack.pop();
@@ -45,24 +58,29 @@ class Labirint {
 
     this.walls = [];
     for (let i = 0; i < cells.length; i++) {
-      const x = BX + (i % MC) * CELL;
-      const y = BY + Math.floor(i / MC) * CELL;
-      if (cells[i].n) this.walls.push([x - 5, y - 5, CELL + 10, 10]);
-      if (cells[i].w) this.walls.push([x - 5, y - 5, 10, CELL + 10]);
-      if (i >= MC * (MR - 1) && cells[i].s) this.walls.push([x - 5, y + CELL - 5, CELL + 10, 10]);
-      if (i % MC === MC - 1 && cells[i].e) this.walls.push([x + CELL - 5, y - 5, 10, CELL + 10]);
+      const x = this.bx0 + (i % this.mc) * this.cell;
+      const y = this.by0 + Math.floor(i / this.mc) * this.cell;
+      if (cells[i].n) this.walls.push([x - 5, y - 5, this.cell + 10, 10]);
+      if (cells[i].w) this.walls.push([x - 5, y - 5, 10, this.cell + 10]);
+      if (i >= this.mc * (this.mr - 1) && cells[i].s) this.walls.push([x - 5, y + this.cell - 5, this.cell + 10, 10]);
+      if (i % this.mc === this.mc - 1 && cells[i].e) this.walls.push([x + this.cell - 5, y - 5, 10, this.cell + 10]);
     }
 
-    this.bx = BX + CELL / 2;
-    this.by = BY + CELL / 2;
+    this.bx = this.bx0 + this.cell / 2;
+    this.by = this.by0 + this.cell / 2;
     this.vx = 0;
     this.vy = 0;
-    this.goal = [BX + (MC - 0.5) * CELL, BY + (MR - 0.5) * CELL];
+    this.goal = [this.bx0 + (this.mc - 0.5) * this.cell, this.by0 + (this.mr - 0.5) * this.cell];
     this.stars = [];
-    while (this.stars.length < 6) {
+    while (this.stars.length < cfg.stars) {
       const i = 1 + Math.floor(Math.random() * (cells.length - 2));
       if (!this.stars.some(s => s.i === i)) {
-        this.stars.push({ i, x: BX + (i % MC + 0.5) * CELL, y: BY + (Math.floor(i / MC) + 0.5) * CELL, got: false });
+        this.stars.push({
+          i,
+          x: this.bx0 + (i % this.mc + 0.5) * this.cell,
+          y: this.by0 + (Math.floor(i / this.mc) + 0.5) * this.cell,
+          got: false
+        });
       }
     }
     this.won = 0;
@@ -75,33 +93,35 @@ class Labirint {
     c.height = H * 2;
     const ctx = c.getContext('2d');
     ctx.scale(2, 2);
-    const bw = MC * CELL;
-    const bh = MR * CELL;
+    const bw = this.mc * this.cell;
+    const bh = this.mr * this.cell;
+    const bx = this.bx0;
+    const by = this.by0;
 
-    rrect(ctx, BX - 18, BY - 14, bw + 52, bh + 52, 26);
+    rrect(ctx, bx - 18, by - 14, bw + 52, bh + 52, 26);
     ctx.fillStyle = 'rgba(29,43,83,0.45)';
     ctx.fill();
-    rrect(ctx, BX - 26, BY - 26, bw + 52, bh + 52, 26);
+    rrect(ctx, bx - 26, by - 26, bw + 52, bh + 52, 26);
     paint(ctx, '#c97a32', 5);
-    const wood = ctx.createLinearGradient(0, BY, 0, BY + bh);
+    const wood = ctx.createLinearGradient(0, by, 0, by + bh);
     wood.addColorStop(0, '#f6d398');
     wood.addColorStop(1, '#e6ad66');
-    rrect(ctx, BX - 8, BY - 8, bw + 16, bh + 16, 12);
+    rrect(ctx, bx - 8, by - 8, bw + 16, bh + 16, 12);
     paint(ctx, wood, 4);
 
     ctx.save();
-    rrect(ctx, BX - 8, BY - 8, bw + 16, bh + 16, 12);
+    rrect(ctx, bx - 8, by - 8, bw + 16, bh + 16, 12);
     ctx.clip();
     ctx.strokeStyle = 'rgba(160,95,30,0.16)';
     ctx.lineWidth = 3;
-    for (let y = BY; y < BY + bh; y += 14) {
+    for (let y = by; y < by + bh; y += 14) {
       ctx.beginPath();
-      for (let x = BX - 8; x <= BX + bw + 8; x += 12) ctx.lineTo(x, y + Math.sin(x * 0.03 + y) * 4);
+      for (let x = bx - 8; x <= bx + bw + 8; x += 12) ctx.lineTo(x, y + Math.sin(x * 0.03 + y) * 4);
       ctx.stroke();
     }
     ctx.restore();
 
-    circle(ctx, BX + CELL / 2, BY + CELL / 2, 22);
+    circle(ctx, bx + this.cell / 2, by + this.cell / 2, 22);
     ctx.fillStyle = 'rgba(60,207,110,0.45)';
     ctx.fill();
     const hole = ctx.createRadialGradient(this.goal[0], this.goal[1], 4, this.goal[0], this.goal[1], 24);
@@ -151,24 +171,37 @@ class Labirint {
     this.tx = approach(this.tx, inp.x, 6, dt);
     this.ty = approach(this.ty, inp.y, 6, dt);
     this.fx.update(dt, 300);
+    if (this.done) return;
+
     if (this.won > 0) {
       this.won -= dt;
-      if (this.won <= 0) this.newMaze();
+      if (this.won <= 0) {
+        if (this.preview) {
+          this.newMaze();
+        } else if (this.level < this.totalLevels) {
+          this.newMaze();
+        } else {
+          this.done = true;
+          this.result = { value: this.finalMs, unit: 'ms', reason: 'completed' };
+        }
+      }
       return;
     }
+
+    if (!this.preview) this.elapsed += dt;
 
     const steps = 3;
     const h = dt / steps;
     for (let k = 0; k < steps; k++) {
-      this.vx += inp.x * 1000 * h;
-      this.vy -= inp.y * 1000 * h;
+      this.vx += inp.x * 1020 * h;
+      this.vy -= inp.y * 1020 * h;
       const f = Math.exp(-1.8 * h);
       this.vx *= f;
       this.vy *= f;
       const sp = Math.hypot(this.vx, this.vy);
-      if (sp > 460) {
-        this.vx *= 460 / sp;
-        this.vy *= 460 / sp;
+      if (sp > 470) {
+        this.vx *= 470 / sp;
+        this.vy *= 470 / sp;
       }
       this.bx += this.vx * h;
       this.by += this.vy * h;
@@ -179,32 +212,51 @@ class Labirint {
       if (!s.got && Math.hypot(s.x - this.bx, s.y - this.by) < 28) {
         s.got = true;
         this.score++;
+        if (!this.preview) {
+          this.bonusSec += 1.5;
+          if (typeof Pad !== 'undefined') Pad.setLed('STAR');
+          if (typeof SFX !== 'undefined') SFX.coin();
+          this.fx.text(s.x, s.y - 30, '-1.5s!', '#ffd23f');
+        } else {
+          this.fx.text(s.x, s.y - 30, '+1', '#ffd23f');
+        }
         this.fx.burst(s.x, s.y, ['#ffd23f', '#ffffff'], 14, 200);
-        this.fx.text(s.x, s.y - 30, '+1', '#ffd23f');
       }
     }
 
-    if (Math.hypot(this.bx - this.goal[0], this.by - this.goal[1]) < 18) {
-      this.won = 1.8;
+    if (Math.hypot(this.bx - this.goal[0], this.by - this.goal[1]) < 20) {
       this.level++;
+      this.won = this.preview ? 1.6 : 1.15;
+      if (!this.preview) {
+        if (typeof Pad !== 'undefined') Pad.setLed('STAR');
+        if (this.level >= this.totalLevels) {
+          this.finalMs = Math.max(1000, Math.round((this.elapsed - this.bonusSec) * 1000));
+          if (typeof SFX !== 'undefined') SFX.levelUp();
+          this.fx.text(W / 2, H / 2, 'VICTORIE!', '#ffd23f', 72);
+        } else {
+          if (typeof SFX !== 'undefined') SFX.levelUp();
+          this.fx.text(W / 2, H / 2, 'NIVEL ' + (this.level + 1) + '!', '#ffd23f', 68);
+        }
+      } else {
+        this.fx.text(W / 2, H / 2, 'BRAVO!', '#ffd23f', 72);
+      }
       this.fx.burst(this.goal[0], this.goal[1], ['#ff5d73', '#ffd23f', '#2ec4b6', '#8b5cf6', '#3fa9f5'], 70, 460);
-      this.fx.text(W / 2, H / 2, 'BRAVO!', '#ffd23f', 72);
     }
   }
 
   autopilot() {
     if (this.won > 0) return { x: 0, y: 0 };
-    const col = clamp(Math.floor((this.bx - BX) / CELL), 0, MC - 1);
-    const row = clamp(Math.floor((this.by - BY) / CELL), 0, MR - 1);
-    const start = col + row * MC;
-    const goal = MC * MR - 1;
-    const prev = new Array(MC * MR).fill(-1);
+    const col = clamp(Math.floor((this.bx - this.bx0) / this.cell), 0, this.mc - 1);
+    const row = clamp(Math.floor((this.by - this.by0) / this.cell), 0, this.mr - 1);
+    const start = col + row * this.mc;
+    const goal = this.mc * this.mr - 1;
+    const prev = new Array(this.mc * this.mr).fill(-1);
     const queue = [start];
     prev[start] = start;
     while (queue.length) {
       const i = queue.shift();
       if (i === goal) break;
-      for (const [dir, j] of [['n', i - MC], ['e', i + 1], ['s', i + MC], ['w', i - 1]]) {
+      for (const [dir, j] of [['n', i - this.mc], ['e', i + 1], ['s', i + this.mc], ['w', i - 1]]) {
         if (!this.cells[i][dir] && prev[j] === -1) {
           prev[j] = i;
           queue.push(j);
@@ -213,8 +265,8 @@ class Labirint {
     }
     let n = goal;
     while (n !== start && prev[n] !== start) n = prev[n];
-    const tx = BX + (n % MC + 0.5) * CELL;
-    const ty = BY + (Math.floor(n / MC) + 0.5) * CELL;
+    const tx = this.bx0 + (n % this.mc + 0.5) * this.cell;
+    const ty = this.by0 + (Math.floor(n / this.mc) + 0.5) * this.cell;
     return {
       x: clamp((tx - this.bx) / 25 - this.vx / 180, -1, 1),
       y: clamp((this.by - ty) / 25 + this.vy / 180, -1, 1)
@@ -263,7 +315,7 @@ class Labirint {
     let by = this.by;
     let r = BALL_R;
     if (this.won > 0) {
-      const k = clamp((1.8 - this.won) / 0.4, 0, 1);
+      const k = clamp((1.15 - this.won) / 0.4, 0, 1);
       bx += (gx - bx) * k;
       by += (gy - by) * k;
       r *= 1 - k * 0.6;
@@ -280,7 +332,15 @@ class Labirint {
     this.fx.draw(ctx);
     ctx.restore();
 
-    pill(ctx, 20, 18, 'Nivel ' + (this.level + 1), '#ff5d73');
-    pill(ctx, W - 20, 18, '★ ' + this.score, '#ffb703', true);
+    if (this.preview) {
+      pill(ctx, 20, 18, 'Nivel ' + (this.level + 1), '#ff5d73');
+      pill(ctx, W - 20, 18, '★ ' + this.score, '#ffb703', true);
+    } else {
+      const eff = this.won > 0 && this.finalMs ? this.finalMs / 1000 : Math.max(0, this.elapsed - this.bonusSec);
+      const shownLvl = Math.min(this.totalLevels, this.level + 1);
+      pill(ctx, 20, 18, 'Nivel ' + shownLvl + '/' + this.totalLevels, '#ff5d73');
+      drawHudCenter(ctx, 0, 0, '⏱ ' + eff.toFixed(1) + ' s', '#2ec4b6');
+      pill(ctx, W - 20, 18, '★ ' + this.score + ' (-' + this.bonusSec.toFixed(1) + 's)', '#ffb703', true);
+    }
   }
 }

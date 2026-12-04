@@ -2,13 +2,28 @@ const Input = {
   keys: new Set(),
   x: 0,
   y: 0,
+  flapQueued: false,
   phone: false,
   source: 'TASTATURĂ',
 
   init() {
-    addEventListener('keydown', e => this.keys.add(e.code));
+    addEventListener('keydown', e => {
+      if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) {
+        this.flapQueued = true;
+      }
+      this.keys.add(e.code);
+    });
     addEventListener('keyup', e => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => {
+      this.keys.clear();
+      this.flapQueued = false;
+    });
+  },
+
+  consumeFlap() {
+    const f = this.flapQueued;
+    this.flapQueued = false;
+    return f;
   },
 
   has(...codes) {
@@ -17,7 +32,7 @@ const Input = {
 
   update(dt) {
     const kx = this.has('ArrowRight', 'KeyD') - this.has('ArrowLeft', 'KeyA');
-    const ky = this.has('ArrowUp', 'KeyW') - this.has('ArrowDown', 'KeyS');
+    const ky = this.has('ArrowUp', 'KeyW', 'Space') - this.has('ArrowDown', 'KeyS');
     this.phone = Pad.fresh() && !kx && !ky;
     if (this.phone) {
       this.x = approach(this.x, shapeAxis(Pad.x), 18, dt);

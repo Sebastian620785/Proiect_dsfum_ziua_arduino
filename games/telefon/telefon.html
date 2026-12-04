@@ -61,6 +61,7 @@
     let g = null;
     let g0 = null;
     let fire = 0;
+    let flickCooldown = 0;
     let busy = false;
     let sent = 0;
     let failed = 0;
@@ -97,6 +98,20 @@
       if (!a || a.x === null) return;
       g = [a.x, a.y, a.z * flipZ];
       if (!g0) g0 = g.slice();
+
+      const now = performance.now();
+      const lin = e.acceleration;
+      if (lin && Number.isFinite(lin.x) && g0 && now >= flickCooldown) {
+        const n0 = Math.hypot(g0[0], g0[1], g0[2]) || 1;
+        const upAccel = (lin.x * g0[0] + lin.y * g0[1] + lin.z * flipZ * g0[2]) / n0;
+        if (upAccel > 5.5) {
+          fire = 1;
+          flickCooldown = now + 550;
+          fireBtn.classList.add('down');
+          if (navigator.vibrate) navigator.vibrate(40);
+          setTimeout(() => fireBtn.classList.remove('down'), 180);
+        }
+      }
     });
 
     async function start(p) {

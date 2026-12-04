@@ -8,6 +8,31 @@ const KILLS = 3;
 const LIMIT = 86;
 const SPAWNS = [{ x: 0, z: -72, yaw: 0 }, { x: 0, z: 72, yaw: Math.PI }];
 const CAMO = [0x6b6f3a, 0x4e5b52];
+const BARREL_RADIUS = 14;
+const BARREL_DMG = 55;
+const BARREL_RESPAWN = 20;
+
+const BARREL_SPOTS = [
+  { x: 11.5, z: -42 }, { x: -11.5, z: 42 },
+  { x: -22, z: -22 }, { x: 22, z: 22 },
+  { x: 24, z: -14 }, { x: -24, z: 14 },
+  { x: -49, z: -46 }, { x: 49, z: 46 }
+];
+
+const PICKUP_SPOTS = [
+  { x: 0, z: -22 }, { x: 0, z: 22 },
+  { x: -18, z: 0 }, { x: 18, z: 0 },
+  { x: -42, z: -10 }, { x: 42, z: 10 },
+  { x: 38, z: -20 }, { x: -38, z: 20 },
+  { x: -26, z: -56 }, { x: 26, z: 56 }
+];
+
+const PICKUP_TYPES = [
+  { id: 'repair', label: 'Reparație', color: 0x38ff7a, hex: '#38ff7a' },
+  { id: 'shield', label: 'Scut', color: 0x38e8ff, hex: '#38e8ff' },
+  { id: 'turbo', label: 'Turbo', color: 0xffa62b, hex: '#ffb703' },
+  { id: 'rapid', label: 'Foc Rapid', color: 0xff4d5a, hex: '#ff595e' }
+];
 
 const TANKS = [
   {
@@ -107,8 +132,85 @@ function buildTank(def, player) {
   muzzle.position.set(0, 0, def.barrel + 0.35);
   gun.add(muzzle);
 
+  const shieldGeo = new THREE.SphereGeometry(3.4 * s, 20, 14);
+  const shieldMat = new THREE.MeshBasicMaterial({
+    color: 0x38e8ff, transparent: true, opacity: 0.26,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const shield = new THREE.Mesh(shieldGeo, shieldMat);
+  shield.position.set(0, 1.55 * s, 0);
+  shield.scale.set(0.86, 0.72, 1.18);
+  shield.visible = false;
+  root.add(shield);
+
   [main, mark].forEach(m => { m.userData.base = m.color.clone(); });
-  return { root, turret, gun, gunZ: 1.5, muzzle, wheels, mats: [main, mark], turretPos: turret.position.clone() };
+  return { root, turret, gun, gunZ: 1.5, muzzle, wheels, shield, mats: [main, mark], turretPos: turret.position.clone() };
+}
+
+function buildBarrel() {
+  const g = new THREE.Group();
+  const red = std(0xd62828, 0.45, 0.35, { emissive: 0x2a0505 });
+  const dark = std(0x232528, 0.7, 0.5);
+  const hazard = std(0xffd23f, 0.45, 0.1, { emissive: 0x423000 });
+  const cap = std(0xff595e, 0.3, 0.2, { emissive: 0xff2a2a, emissiveIntensity: 0.9 });
+  mesh(new THREE.CylinderGeometry(0.92, 0.92, 2.35, 14), red, 0, 1.18, 0, g);
+  mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.12, 14), dark, 0, 0.55, 0, g);
+  mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.12, 14), dark, 0, 1.8, 0, g);
+  mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.36, 14), hazard, 0, 1.18, 0, g);
+  mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.08, 14), dark, 0, 2.36, 0, g);
+  mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 10), cap, 0, 2.44, 0, g);
+  return g;
+}
+
+function buildPickupMesh(type) {
+  const group = new THREE.Group();
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.4, 24),
+    new THREE.MeshBasicMaterial({
+      color: type.color, transparent: true, opacity: 0.45,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.08;
+  group.add(ring);
+
+  const spinner = new THREE.Group();
+  spinner.position.y = 1.65;
+  group.add(spinner);
+
+  if (type.id === 'repair') {
+    const boxMat = std(0x22c55e, 0.3, 0.2, { emissive: 0x16a34a, emissiveIntensity: 0.7, transparent: true, opacity: 0.9 });
+    const crossMat = std(0xffffff, 0.2, 0.1, { emissive: 0xc8ffd8, emissiveIntensity: 0.85 });
+    mesh(new THREE.BoxGeometry(1.45, 1.45, 1.45), boxMat, 0, 0, 0, spinner);
+    mesh(new THREE.BoxGeometry(1.62, 0.4, 0.4), crossMat, 0, 0, 0, spinner);
+    mesh(new THREE.BoxGeometry(0.4, 1.62, 0.4), crossMat, 0, 0, 0, spinner);
+    mesh(new THREE.BoxGeometry(0.4, 0.4, 1.62), crossMat, 0, 0, 0, spinner);
+  } else if (type.id === 'shield') {
+    const sphMat = std(0x38e8ff, 0.15, 0.1, { emissive: 0x00b4d8, emissiveIntensity: 0.9, transparent: true, opacity: 0.68 });
+    mesh(new THREE.IcosahedronGeometry(0.95, 1), sphMat, 0, 0, 0, spinner);
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xd0fbff }));
+    spinner.add(core);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.07, 8, 24), new THREE.MeshBasicMaterial({ color: 0x72efdd }));
+    halo.rotation.x = Math.PI / 2.6;
+    spinner.add(halo);
+  } else if (type.id === 'turbo') {
+    const diaMat = std(0xff9f1c, 0.25, 0.4, { emissive: 0xff6b00, emissiveIntensity: 0.85 });
+    const dia = mesh(new THREE.OctahedronGeometry(0.95, 0), diaMat, 0, 0, 0, spinner);
+    dia.scale.set(0.85, 1.3, 0.85);
+    const orbit = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.07, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    orbit.rotation.x = Math.PI / 3;
+    spinner.add(orbit);
+  } else {
+    const crateMat = std(0xe63946, 0.35, 0.3, { emissive: 0xb91c1c, emissiveIntensity: 0.8 });
+    const brassMat = std(0xffd166, 0.3, 0.7, { emissive: 0x7a5200, emissiveIntensity: 0.5 });
+    mesh(new THREE.BoxGeometry(1.7, 1.05, 1.15), crateMat, 0, -0.1, 0, spinner);
+    mesh(new THREE.BoxGeometry(1.76, 0.18, 1.2), brassMat, 0, -0.1, 0, spinner);
+    for (const ox of [-0.45, 0, 0.45]) {
+      mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.58, 8), brassMat, ox, 0.65, 0, spinner);
+    }
+  }
+  return { group, spinner, ring };
 }
 
 export class Tancuri extends Match {
@@ -121,6 +223,12 @@ export class Tancuri extends Match {
     ground(this.scene, 800, grassTexture(120));
     this.fx = new Particles(this.scene);
     this.obstacles = [];
+    this.barrels = [];
+    this.pickups = [];
+    this.shockwaves = [];
+    this.pickupTimer = 3;
+    this.boomLight = new THREE.PointLight(0xff7722, 0, 55, 1.5);
+    this.scene.add(this.boomLight);
     this.buildArena();
     this.cameras = [0, 1].map(() => new THREE.PerspectiveCamera(62, 1, 0.1, 700));
     this.shellGeo = new THREE.SphereGeometry(0.22, 8, 6);
@@ -198,6 +306,13 @@ export class Tancuri extends Match {
       h.position.set(Math.cos(a) * 290, 8, Math.sin(a) * 290);
       this.scene.add(h);
     }
+
+    for (const sp of BARREL_SPOTS) {
+      const bm = buildBarrel();
+      bm.position.set(sp.x, 0, sp.z);
+      this.scene.add(bm);
+      this.barrels.push({ x: sp.x, z: sp.z, mesh: bm, alive: true, respawn: 0, fuse: 0, fuseOwner: null });
+    }
   }
 
   onChoose(i, def) {
@@ -213,10 +328,12 @@ export class Tancuri extends Match {
     const sp = SPAWNS[t.i];
     Object.assign(t, {
       x: sp.x, z: sp.z, yaw: sp.yaw, speed: 0, turret: 0, hp: t.def.hp, reload: 1, alive: true, respawn: 0,
-      shake: 0, pitch: 0, dustT: 0, msg: '', msgC: '#fff', msgT: 0, hitT: 0, stuck: 0, unstick: 0, flying: null
+      shake: 0, pitch: 0, dustT: 0, msg: '', msgC: '#fff', msgT: 0, hitT: 0, stuck: 0, unstick: 0, flying: null,
+      shield: false, turboT: 0, rapidT: 0
     });
     const m = t.model;
     m.mats.forEach(mat => mat.color.copy(mat.userData.base));
+    if (m.shield) m.shield.visible = false;
     if (m.turret.parent !== m.root) m.root.add(m.turret);
     m.turret.position.copy(m.turretPos);
     m.turret.rotation.set(0, 0, 0);
@@ -231,6 +348,22 @@ export class Tancuri extends Match {
     });
     this.shells.forEach(s => this.scene.remove(s.mesh));
     this.shells = [];
+    this.pickups.forEach(pk => this.scene.remove(pk.group));
+    this.pickups = [];
+    this.pickupTimer = 3;
+    this.shockwaves.forEach(sw => {
+      this.scene.remove(sw.mesh);
+      sw.mesh.geometry.dispose();
+      sw.mesh.material.dispose();
+    });
+    this.shockwaves = [];
+    this.barrels.forEach(b => {
+      b.alive = true;
+      b.respawn = 0;
+      b.fuse = 0;
+      b.fuseOwner = null;
+      b.mesh.visible = true;
+    });
   }
 
   resetRound() {
@@ -247,9 +380,13 @@ export class Tancuri extends Match {
     const inp = this.inputs(players);
     this.stepPhase(dt, inp);
     this.t += dt;
+    this.boomLight.intensity = Math.max(0, this.boomLight.intensity - dt * 750);
     const playing = this.phase === 'play';
     this.tanks.forEach((t, i) => this.updateTank(t, playing ? inp[i] : null, dt));
     this.updateShells(dt);
+    this.updateBarrels(dt);
+    this.updatePickups(dt);
+    this.updateShockwaves(dt);
     this.collideTanks();
     this.fx.update(dt);
     this.tanks.forEach((t, i) => this.updateCamera(t, this.cameras[i], dt));
@@ -263,7 +400,16 @@ export class Tancuri extends Match {
     t.shake = Math.max(0, t.shake - dt * 2);
     t.msgT -= dt;
     t.hitT -= dt;
+    t.turboT = Math.max(0, t.turboT - dt);
+    t.rapidT = Math.max(0, t.rapidT - dt);
     t.light.intensity = Math.max(0, t.light.intensity - dt * 400);
+    if (m.shield) {
+      m.shield.visible = t.alive && t.shield;
+      if (m.shield.visible) {
+        m.shield.rotation.y += dt * 1.2;
+        m.shield.material.opacity = 0.22 + Math.sin(this.t * 6) * 0.08;
+      }
+    }
 
     if (!t.alive) {
       t.respawn -= dt;
@@ -293,8 +439,9 @@ export class Tancuri extends Match {
     const y = inp ? inp.y : 0;
     const px = t.x;
     const pz = t.z;
-    t.speed = approach(t.speed, y * d.speed, y === 0 ? 3 : 1.4, dt);
-    t.yaw -= x * d.turn * dt;
+    const speedMult = t.turboT > 0 ? 1.45 : 1;
+    t.speed = approach(t.speed, y * d.speed * speedMult, y === 0 ? 3 : 1.4, dt);
+    t.yaw -= x * d.turn * speedMult * dt;
     const fx = Math.sin(t.yaw);
     const fz = Math.cos(t.yaw);
     t.x += fx * t.speed * dt;
@@ -332,11 +479,15 @@ export class Tancuri extends Match {
     if (Math.abs(t.speed) > 2) {
       t.dustT -= dt;
       if (t.dustT <= 0) {
-        t.dustT = 0.07;
+        t.dustT = t.turboT > 0 ? 0.045 : 0.07;
         const back = -Math.sign(t.speed) * 3 * d.scale;
         for (const side of [-1, 1]) {
           const p = new THREE.Vector3(t.x + fx * back + fz * side * 1.7 * d.scale, 0.3, t.z + fz * back - fx * side * 1.7 * d.scale);
-          this.fx.puff(p, 0xb5a27a, 0.8, 0.4, 1.2, 1.2, 0.35);
+          if (t.turboT > 0) {
+            this.fx.spawn({ pos: p, vel: new THREE.Vector3(-fx * 4 + rand(-1, 1), rand(0.5, 1.5), -fz * 4 + rand(-1, 1)), color: 0xffa62b, size: 0.9, grow: 0.2, life: 0.25, add: true });
+          } else {
+            this.fx.puff(p, 0xb5a27a, 0.8, 0.4, 1.2, 1.2, 0.35);
+          }
         }
       }
     }
@@ -345,11 +496,11 @@ export class Tancuri extends Match {
   fire(t) {
     const d = t.def;
     const m = t.model;
-    t.reload = d.reload;
+    t.reload = t.rapidT > 0 ? d.reload * 0.5 : d.reload;
     const p = new THREE.Vector3();
     m.muzzle.getWorldPosition(p);
     const a = t.yaw + t.turret;
-    const dir = new THREE.Vector3(Math.sin(a), 0.03, Math.cos(a)).normalize();
+    const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).normalize();
     const shell = new THREE.Mesh(this.shellGeo, this.shellMat);
     shell.position.copy(p);
     this.scene.add(shell);
@@ -373,7 +524,7 @@ export class Tancuri extends Match {
     for (let k = this.shells.length - 1; k >= 0; k--) {
       const s = this.shells[k];
       s.life -= dt;
-      s.vel.y -= 6 * dt;
+      s.vel.y -= 1.2 * dt;
       let hit = false;
       for (let j = 0; j < 4 && !hit; j++) {
         s.mesh.position.addScaledVector(s.vel, dt / 4);
@@ -403,6 +554,12 @@ export class Tancuri extends Match {
         return true;
       }
     }
+    for (const b of this.barrels) {
+      if (b.alive && Math.hypot(p.x - b.x, p.z - b.z) < 1.5 && p.y < 2.8) {
+        this.detonateBarrel(b, s.owner);
+        return true;
+      }
+    }
     if (p.y <= 0.05) {
       this.fx.explosion(p, 0.6);
       this.fx.dust(p, 0x8f7d5a, 8, 1.6);
@@ -426,6 +583,11 @@ export class Tancuri extends Match {
 
   hitTank(e, shell, p) {
     const shooter = this.tanks[shell.owner];
+    if (e.shield) {
+      this.breakShield(e, 'SCUTUL A BLOCAT LOVITURA!');
+      this.say(shooter, 'BLOCAT DE SCUT!', '#38e8ff');
+      return;
+    }
     const vx = shell.vel.x;
     const vz = shell.vel.z;
     const len = Math.hypot(vx, vz);
@@ -462,6 +624,10 @@ export class Tancuri extends Match {
     e.hp = 0;
     e.respawn = 4;
     e.speed = 0;
+    e.shield = false;
+    e.turboT = 0;
+    e.rapidT = 0;
+    if (e.model && e.model.shield) e.model.shield.visible = false;
     shooter.kills++;
     const m = e.model;
     const p = new THREE.Vector3(e.x, 1.5, e.z);
@@ -503,8 +669,224 @@ export class Tancuri extends Match {
         }
       }
     }
+    for (const b of this.barrels) {
+      if (!b.alive) continue;
+      const dx = t.x - b.x;
+      const dz = t.z - b.z;
+      const d = Math.hypot(dx, dz);
+      const min = r + 1.0;
+      if (d < min && d > 1e-4) {
+        t.x = b.x + dx / d * min;
+        t.z = b.z + dz / d * min;
+        t.speed *= 0.9;
+      }
+    }
     t.x = clamp(t.x, -LIMIT + r, LIMIT - r);
     t.z = clamp(t.z, -LIMIT + r, LIMIT - r);
+  }
+
+  breakShield(t, msg) {
+    t.shield = false;
+    if (t.model && t.model.shield) t.model.shield.visible = false;
+    t.shake = Math.max(t.shake, 0.55);
+    const p = new THREE.Vector3(t.x, 1.8 * t.def.scale, t.z);
+    for (let k = 0; k < 18; k++) {
+      this.fx.spawn({
+        pos: p, vel: new THREE.Vector3(rand(-1, 1), rand(0.1, 1), rand(-1, 1)).multiplyScalar(11),
+        color: k % 2 ? 0x38e8ff : 0xcaf0f8, size: 0.7, grow: 0.1, life: 0.45, add: true, drag: 3
+      });
+    }
+    this.spawnShockwave(p, 5.5, 0x38e8ff);
+    this.say(t, msg, '#38e8ff');
+  }
+
+  spawnShockwave(pos, maxRadius, color) {
+    const meshRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 1.0, 32),
+      new THREE.MeshBasicMaterial({
+        color: color || 0xff9e2c, transparent: true, opacity: 0.9,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+      })
+    );
+    meshRing.rotation.x = -Math.PI / 2;
+    meshRing.position.set(pos.x, 0.3, pos.z);
+    this.scene.add(meshRing);
+    this.shockwaves.push({ mesh: meshRing, life: 0.55, maxLife: 0.55, maxRadius });
+  }
+
+  updateShockwaves(dt) {
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) {
+        this.scene.remove(sw.mesh);
+        sw.mesh.geometry.dispose();
+        sw.mesh.material.dispose();
+        this.shockwaves.splice(i, 1);
+        continue;
+      }
+      const k = 1 - sw.life / sw.maxLife;
+      const radius = 1 + (sw.maxRadius - 1) * (1 - (1 - k) * (1 - k));
+      sw.mesh.scale.setScalar(radius);
+      sw.mesh.material.opacity = 0.9 * (1 - k);
+    }
+  }
+
+  updateBarrels(dt) {
+    for (const b of this.barrels) {
+      if (!b.alive) {
+        b.respawn -= dt;
+        if (b.respawn <= 0 && this.phase === 'play') {
+          const blocked = this.tanks.some(t => t.def && Math.hypot(t.x - b.x, t.z - b.z) < 5.5);
+          if (!blocked) {
+            b.alive = true;
+            b.fuse = 0;
+            b.mesh.visible = true;
+            this.fx.dust(new THREE.Vector3(b.x, 0.4, b.z), 0xffb703, 5, 1.0);
+          }
+        }
+      } else if (b.fuse > 0) {
+        b.fuse -= dt;
+        if (b.fuse <= 0) this.detonateBarrel(b, b.fuseOwner);
+      }
+    }
+  }
+
+  detonateBarrel(b, attackerIdx) {
+    if (!b.alive) return;
+    b.alive = false;
+    b.fuse = 0;
+    b.respawn = BARREL_RESPAWN;
+    b.mesh.visible = false;
+
+    const pos = new THREE.Vector3(b.x, 1.2, b.z);
+    this.fx.explosion(pos, 1.9);
+    for (let k = 0; k < 12; k++) {
+      this.fx.spawn({
+        pos, vel: new THREE.Vector3(rand(-1, 1), rand(0.3, 1.4), rand(-1, 1)).multiplyScalar(14),
+        color: k % 2 ? 0xff5400 : 0xffe066, size: 2.8, grow: 8.5, life: rand(0.35, 0.55), add: true, drag: 3.5
+      });
+    }
+    for (let k = 0; k < 10; k++) {
+      this.fx.spawn({
+        pos, vel: new THREE.Vector3(rand(-1, 1), rand(0.6, 1.6), rand(-1, 1)).multiplyScalar(6),
+        color: k % 2 ? 0x2b2623 : 0x4f4640, size: 3.0, grow: 10, life: rand(1.4, 2.3), alpha: 0.8, drag: 1.1
+      });
+    }
+    this.spawnShockwave(pos, BARREL_RADIUS, 0xff8c2a);
+    this.boomLight.position.set(b.x, 4, b.z);
+    this.boomLight.intensity = 350;
+
+    for (const other of this.barrels) {
+      if (other.alive && other.fuse <= 0 && Math.hypot(other.x - b.x, other.z - b.z) < BARREL_RADIUS) {
+        other.fuse = 0.16;
+        other.fuseOwner = attackerIdx;
+      }
+    }
+
+    for (const t of this.tanks) {
+      if (!t.alive || !t.def) continue;
+      const dx = t.x - b.x;
+      const dz = t.z - b.z;
+      const d = Math.hypot(dx, dz);
+      if (d < BARREL_RADIUS) {
+        const nx = d > 0.01 ? dx / d : 0;
+        const nz = d > 0.01 ? dz / d : 1;
+        const push = (1 - d / BARREL_RADIUS) * 4.5;
+        t.x += nx * push;
+        t.z += nz * push;
+        this.collideStatic(t);
+        t.shake = Math.max(t.shake, 1.55);
+        t.pitch = 0.14;
+        if (t.shield) {
+          this.breakShield(t, 'SCUTUL A BLOCAT EXPLOZIA!');
+        } else {
+          const dmg = Math.round(BARREL_DMG * (1 - (d / BARREL_RADIUS) * 0.45));
+          t.hp -= dmg;
+          t.hitT = 0.5;
+          this.say(t, 'EXPLOZIE BUTOI! −' + dmg, '#ff922b');
+          if (attackerIdx !== null && attackerIdx !== undefined && attackerIdx !== t.i) {
+            this.say(this.tanks[attackerIdx], 'BUTOI DETONAT! −' + dmg, '#ffd23f');
+          }
+          if (t.hp <= 0) this.destroy(t, this.tanks[1 - t.i]);
+        }
+      }
+    }
+  }
+
+  spawnPickup() {
+    const free = PICKUP_SPOTS.filter(sp =>
+      !this.pickups.some(pk => Math.hypot(pk.x - sp.x, pk.z - sp.z) < 4) &&
+      !this.tanks.some(t => t.alive && Math.hypot(t.x - sp.x, t.z - sp.z) < 10)
+    );
+    if (!free.length) return;
+    const spot = free[Math.floor(Math.random() * free.length)];
+    const type = PICKUP_TYPES[Math.floor(Math.random() * PICKUP_TYPES.length)];
+    const built = buildPickupMesh(type);
+    built.group.position.set(spot.x, 0, spot.z);
+    this.scene.add(built.group);
+    this.pickups.push({
+      x: spot.x, z: spot.z, type, group: built.group, spinner: built.spinner, ring: built.ring,
+      phase: rand(0, Math.PI * 2)
+    });
+    this.fx.spawn({
+      pos: new THREE.Vector3(spot.x, 1.5, spot.z), color: type.color, size: 1.5, grow: 4.5, life: 0.45, add: true
+    });
+  }
+
+  updatePickups(dt) {
+    if (this.phase === 'play' && this.pickups.length < 3) {
+      this.pickupTimer -= dt;
+      if (this.pickupTimer <= 0) {
+        this.spawnPickup();
+        this.pickupTimer = rand(8, 10);
+      }
+    }
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const pk = this.pickups[i];
+      pk.spinner.rotation.y += dt * 2.2;
+      pk.spinner.position.y = 1.65 + Math.sin(this.t * 3.2 + pk.phase) * 0.35;
+      pk.ring.scale.setScalar(1 + Math.sin(this.t * 4 + pk.phase) * 0.1);
+      let taken = false;
+      for (const t of this.tanks) {
+        if (!t.alive || !t.def) continue;
+        if (Math.hypot(t.x - pk.x, t.z - pk.z) < 3.0 * t.def.scale + 1.2) {
+          this.collectPickup(t, pk);
+          taken = true;
+          break;
+        }
+      }
+      if (taken) {
+        this.scene.remove(pk.group);
+        this.pickups.splice(i, 1);
+      }
+    }
+  }
+
+  collectPickup(t, pk) {
+    const p = new THREE.Vector3(pk.x, 1.7, pk.z);
+    for (let k = 0; k < 16; k++) {
+      this.fx.spawn({
+        pos: p, vel: new THREE.Vector3(rand(-1, 1), rand(0.3, 1.3), rand(-1, 1)).multiplyScalar(8),
+        color: pk.type.color, size: 0.8, grow: 0.15, life: 0.5, add: true, drag: 2.5
+      });
+    }
+    if (pk.type.id === 'repair') {
+      const healed = Math.min(50, Math.ceil(t.def.hp - t.hp));
+      t.hp = Math.min(t.def.hp, t.hp + 50);
+      this.say(t, healed > 0 ? 'REPARAȚIE · +' + healed + ' Blindaj' : 'REPARAȚIE · Blindaj maxim!', '#38ff7a');
+    } else if (pk.type.id === 'shield') {
+      t.shield = true;
+      if (t.model && t.model.shield) t.model.shield.visible = true;
+      this.say(t, 'SCUT ACTIV · Blochează 1 lovitură!', '#38e8ff');
+    } else if (pk.type.id === 'turbo') {
+      t.turboT = 6;
+      this.say(t, 'TURBO · +45% Viteză (6s)', '#ffb703');
+    } else if (pk.type.id === 'rapid') {
+      t.rapidT = 6;
+      t.reload = Math.min(t.reload, t.def.reload * 0.5);
+      this.say(t, 'FOC RAPID · Reîncărcare 2× (6s)', '#ff595e');
+    }
   }
 
   collideTanks() {
@@ -576,12 +958,14 @@ export class Tancuri extends Match {
         '<div class="cross"></div>' +
         '<div class="msg"></div>' +
         '<div class="bottom">' +
+        '<div class="buffs" style="display:flex;gap:6px;flex-wrap:wrap"></div>' +
         '<div class="bar hp"><label>Blindaj</label><b><i></i></b><em></em></div>' +
         '<div class="bar rl"><label>Tun</label><b><i></i></b><em></em></div>' +
         '<div class="src"></div></div></div>';
       const q = sel => h.querySelector(sel);
       return {
         flash: q('.hitflash'), score: q('.score'), enemy: q('.enemy'), enemyBar: q('.enemy i'), msg: q('.msg'),
+        buffs: q('.buffs'), lastBuffs: '',
         hp: q('.hp i'), hpv: q('.hp em'), rl: q('.rl i'), rlv: q('.rl em'), src: q('.src')
       };
     });
@@ -589,6 +973,8 @@ export class Tancuri extends Match {
 
   updateHud(inp) {
     const v = new THREE.Vector3();
+    const pill = (text, bg, col) =>
+      '<span style="font:900 11px \'Segoe UI Black\',\'Arial Black\',sans-serif;letter-spacing:0.5px;padding:3px 8px;border-radius:7px;background:' + bg + ';color:' + col + '">' + text + '</span>';
     this.tanks.forEach((t, i) => {
       const h = this.hud[i];
       const e = this.tanks[1 - i];
@@ -598,9 +984,21 @@ export class Tancuri extends Match {
       h.hp.style.width = hpPct + '%';
       h.hp.closest('.bar').classList.toggle('low', hpPct < 35);
       h.hpv.textContent = t.alive ? Math.ceil(t.hp) : 'DISTRUS';
-      h.rl.style.width = (1 - t.reload / t.def.reload) * 100 + '%';
+      const maxRl = t.rapidT > 0 ? t.def.reload * 0.5 : t.def.reload;
+      h.rl.style.width = clamp(1 - t.reload / maxRl, 0, 1) * 100 + '%';
       h.rlv.textContent = t.reload <= 0 ? 'GATA' : t.reload.toFixed(1) + ' s';
       h.rl.closest('.bar').classList.toggle('ready', t.reload <= 0);
+      let buffsHtml = '';
+      if (t.alive) {
+        if (t.shield) buffsHtml += pill('SCUT', '#38e8ff', '#0d1424');
+        if (t.turboT > 0) buffsHtml += pill('TURBO ' + t.turboT.toFixed(1) + 's', '#ffb703', '#0d1424');
+        if (t.rapidT > 0) buffsHtml += pill('FOC RAPID ' + t.rapidT.toFixed(1) + 's', '#ff595e', '#ffffff');
+      }
+      if (buffsHtml !== h.lastBuffs) {
+        h.buffs.innerHTML = buffsHtml;
+        h.buffs.style.display = buffsHtml ? 'flex' : 'none';
+        h.lastBuffs = buffsHtml;
+      }
       h.msg.textContent = t.msgT > 0 ? t.msg : '';
       h.msg.style.color = t.msgC;
       h.msg.style.opacity = clamp(t.msgT * 2, 0, 1);
