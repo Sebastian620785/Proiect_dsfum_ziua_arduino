@@ -2,7 +2,9 @@ const GAMES = [
   { id: 'curse', name: 'Curse', tag: 'Ține telefonul ca pe un volan și ocolește mașinile.', color: '#ff5d73', make: () => new Curse(), keys: '← → volan · ↑ accelerezi · ↓ frânezi' },
   { id: 'labirint', name: 'Labirint', tag: 'Înclină tabla și du bila până la steag.', color: '#8b5cf6', make: () => new Labirint(), keys: 'săgețile înclină tabla' },
   { id: 'spatiu', name: 'Salvare în spațiu', tag: 'Pilotează racheta și salvează astronauții.', color: '#3fa9f5', make: () => new Spatiu(), keys: 'săgețile mișcă racheta' },
-  { id: 'elicopter', name: 'Elicopter', tag: 'Zboară printre turnuri și culege stele.', color: '#ffb703', make: () => new Elicopter(), keys: '↑ urci · ↓ cobori' }
+  { id: 'elicopter', name: 'Elicopter', tag: 'Zboară printre turnuri și culege stele.', color: '#ffb703', make: () => new Elicopter(), keys: '↑ urci · ↓ cobori' },
+  { id: 'tancuri', name: 'Tancuri 3D', tag: 'Doi jucători. Alegi tancul și tragi primul.', color: '#6b8f3a', make: () => new PosterTancuri(), href: '3d.html?joc=tancuri' },
+  { id: 'curse3d', name: 'Curse 3D', tag: 'Doi jucători. Alegi mașina după putere și aerodinamică.', color: '#e63946', make: () => new PosterCurse3D(), href: '3d.html?joc=curse' }
 ];
 
 const menuEl = document.getElementById('menu');
@@ -36,6 +38,14 @@ function select(i) {
 
 function openGame(i) {
   select(i);
+  if (GAMES[i].href) {
+    if (location.protocol === 'file:') {
+      alert('Jocurile 3D pornesc doar prin porneste.bat (din folderul games).');
+      return;
+    }
+    location.href = GAMES[i].href;
+    return;
+  }
   active = GAMES[i].make();
   titleEl.textContent = GAMES[i].name;
   keysEl.textContent = GAMES[i].keys;
@@ -74,8 +84,8 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'ArrowRight') select(selected + 1);
   if (e.code === 'ArrowLeft') select(selected - 1);
-  if (e.code === 'ArrowDown') select(selected + 2);
-  if (e.code === 'ArrowUp') select(selected - 2);
+  if (e.code === 'ArrowDown') select(selected + 3);
+  if (e.code === 'ArrowUp') select(selected - 3);
   if (e.code === 'Enter') openGame(selected);
 });
 document.getElementById('back').addEventListener('click', closeGame);

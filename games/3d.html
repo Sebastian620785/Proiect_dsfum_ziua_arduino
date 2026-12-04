@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZiuaPad 3D</title>
+  <link rel="stylesheet" href="css/3d.css">
+  <script type="importmap">
+    { "imports": { "three": "./lib/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="ui"></div>
+  <div id="topbar">
+    <a href="index.html">← Meniu</a>
+    <strong id="name"></strong>
+    <button id="connect">Conectează plăcile ESP32</button>
+    <span id="status"></span>
+    <span class="keys">B = jucătorul 2 e calculatorul</span>
+  </div>
+  <script type="module" src="js/3d/app.js"></script>
+</body>
+</html>
