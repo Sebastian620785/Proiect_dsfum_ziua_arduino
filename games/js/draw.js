@@ -82,6 +82,105 @@ function pill(ctx, x, y, text, color, right) {
   outlinedText(ctx, text, x + 20, y + 23, 24, '#fff');
 }
 
+function drawHeart(ctx, x, y, size, filled) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 24;
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(-16, -2, -18, -16, -8, -16);
+  ctx.bezierCurveTo(-2, -16, 0, -10, 0, -8);
+  ctx.bezierCurveTo(0, -10, 2, -16, 8, -16);
+  ctx.bezierCurveTo(18, -16, 16, -2, 0, 10);
+  ctx.closePath();
+  paint(ctx, filled ? '#ff5d73' : 'rgba(29,43,83,0.35)', 3.5);
+  if (filled) {
+    circle(ctx, -6, -9, 2.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawShieldIcon(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.lineTo(12, -9);
+  ctx.lineTo(10, 4);
+  ctx.quadraticCurveTo(0, 15, 0, 15);
+  ctx.quadraticCurveTo(0, 15, -10, 4);
+  ctx.lineTo(-12, -9);
+  ctx.closePath();
+  paint(ctx, '#7fd6ff', 3);
+  ctx.restore();
+}
+
+function drawMagnetIcon(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.arc(0, -2, 10, Math.PI, 0, false);
+  ctx.lineTo(10, 10);
+  ctx.lineTo(5, 10);
+  ctx.lineTo(5, -2);
+  ctx.arc(0, -2, 5, 0, Math.PI, true);
+  ctx.lineTo(-5, 10);
+  ctx.lineTo(-10, 10);
+  ctx.closePath();
+  paint(ctx, '#ff5d73', 2.5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-10, 6, 5, 4);
+  ctx.fillRect(5, 6, 5, 4);
+  ctx.restore();
+}
+
+function drawWarningTag(ctx, x, y, text, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(0, -18);
+  ctx.lineTo(16, 10);
+  ctx.lineTo(-16, 10);
+  ctx.closePath();
+  paint(ctx, color || '#ffd23f', 3);
+  outlinedText(ctx, '!', 0, 0, 16, '#1d2b53', 'center');
+  outlinedText(ctx, text, 0, 26, 16, color || '#ffd23f', 'center');
+  ctx.restore();
+}
+
+function drawHudCenter(ctx, lives, maxLives, levelText, badgeColor) {
+  const txt = levelText || '';
+  ctx.font = '900 22px ' + FONT;
+  const tw = txt ? ctx.measureText(txt).width + 30 : 0;
+  const heartsW = maxLives > 0 ? maxLives * 34 + 18 : 0;
+  const totalW = heartsW + tw + (heartsW && tw ? 12 : 0);
+  const sx = (W - totalW) / 2;
+
+  if (heartsW > 0) {
+    rrect(ctx, sx, 23, heartsW, 44, 22);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    rrect(ctx, sx, 18, heartsW, 44, 22);
+    paint(ctx, '#ffffff', 4);
+    for (let i = 0; i < maxLives; i++) {
+      drawHeart(ctx, sx + 26 + i * 34, 42, 22, i < lives);
+    }
+  }
+
+  if (tw > 0) {
+    const tx = sx + (heartsW ? heartsW + 12 : 0);
+    rrect(ctx, tx, 23, tw, 44, 22);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    rrect(ctx, tx, 18, tw, 44, 22);
+    paint(ctx, badgeColor || '#2ec4b6', 4);
+    outlinedText(ctx, txt, tx + tw / 2, 41, 22, '#ffffff', 'center');
+  }
+}
+
 function shakeOffset(ctx, s) {
   if (s > 0) ctx.translate(rand(-1, 1) * s * 18, rand(-1, 1) * s * 18);
 }

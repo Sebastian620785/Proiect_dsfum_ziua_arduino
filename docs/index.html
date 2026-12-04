@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff7e8">
+  <title>ZiuaPad</title>
+  <style>
+    :root {
+      --bg: #fff7e8;
+      --bg-dot: #eadbc0;
+      --card: #ffffff;
+      --ink: #1d2b53;
+      --muted: #526180;
+      --yellow: #ffd23f;
+      --teal: #2ec4b6;
+      --coral: #ff5d73;
+      --soft: #f4f7fb;
+      --border: 3px solid var(--ink);
+      --shadow: 0 4px 0 var(--ink);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.4;
+    }
+
+    main {
+      max-width: 28rem;
+      margin: 0 auto;
+      padding: 1rem 1rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.85rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    h1 span {
+      color: var(--teal);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 0 3px 0 var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      background: var(--coral);
+      border: 2px solid var(--ink);
+      flex: none;
+    }
+
+    .pill.connected {
+      background: #dff8f5;
+    }
+
+    .pill.connected .dot {
+      background: var(--teal);
+    }
+
+    .card {
+      background: var(--card);
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 0.95rem 1rem;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 0 0 0.45rem;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+
+    .section-label small {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--muted);
+    }
+
+    .name-input {
+      width: 100%;
+      min-height: 2.9rem;
+      padding: 0.55rem 0.85rem;
+      border: var(--border);
+      border-radius: 12px;
+      background: var(--soft);
+      color: var(--ink);
+      font: 700 1.05rem/1.2 inherit;
+      outline: none;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .name-input::placeholder {
+      color: #8290ab;
+      font-weight: 600;
+    }
+
+    .name-input:focus {
+      background: #ffffff;
+      box-shadow: 0 0 0 3px var(--yellow);
+    }
+
+    .avatar-heading {
+      margin-top: 0.85rem;
+    }
+
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .avatar-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 0;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      background: var(--soft);
+      box-shadow: 0 3px 0 var(--ink);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s;
+    }
+
+    .avatar-btn img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .avatar-btn[aria-pressed="true"] {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px var(--yellow), 0 4px 0 var(--ink);
+      transform: translateY(-2px);
+    }
+
+    .avatar-btn[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2px solid var(--ink);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .action-btn {
+      min-height: 3.45rem;
+      padding: 0.65rem 0.9rem;
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      font: 900 1rem/1.1 inherit;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s, background 0.12s;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .action-btn:focus-visible,
+    .avatar-btn:focus-visible {
+      outline: 3px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    #connect {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    #connect.is-connected {
+      background: var(--coral);
+      color: #ffffff;
+    }
+
+    #calibrate {
+      background: var(--card);
+      color: var(--ink);
+    }
+
+    .status-line {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .tilt-layout {
+      display: grid;
+      grid-template-columns: 5.75rem 1fr;
+      gap: 0.9rem;
+      align-items: center;
+    }
+
+    .tilt-pad {
+      position: relative;
+      width: 5.75rem;
+      height: 5.75rem;
+      border-radius: 16px;
+      border: var(--border);
+      background: var(--soft);
+      overflow: hidden;
+    }
+
+    .tilt-pad::before,
+    .tilt-pad::after {
+      content: "";
+      position: absolute;
+      background: #d3dceb;
+    }
+
+    .tilt-pad::before {
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      transform: translateX(-50%);
+    }
+
+    .tilt-pad::after {
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+
+    .tilt-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin: -0.625rem 0 0 -0.625rem;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2.5px solid var(--ink);
+      transform: translate(0, 0);
+      transition: transform 0.05s linear, background 0.1s;
+    }
+
+    .tilt-dot.firing {
+      background: var(--coral);
+    }
+
+    .axes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin: 0 0 0.5rem;
+    }
+
+    .axis-box {
+      background: var(--soft);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 0.45rem 0.6rem;
+    }
+
+    .axis-box dt {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .axis-box dd {
+      margin: 0.1rem 0 0;
+      font: 800 1.25rem/1.1 ui-monospace, "Cascadia Mono", monospace;
+      color: var(--ink);
+    }
+
+    .hint {
+      margin: 0.5rem 0 0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .pid-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 2px solid #e4eaf5;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .pid-code {
+      font: 900 0.85rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: var(--soft);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 0.2rem 0.5rem;
+    }
+
+    .pid-reset {
+      border: 2px solid #cbd5e8;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 0.2rem 0.55rem;
+      font: 700 0.78rem/1.1 inherit;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <h1>Ziua<span>Pad</span></h1>
+      <div class="pill" id="conn-pill" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="connection">Deconectat</span>
+      </div>
+    </header>
+
+    <section class="card" aria-label="Profil jucător">
+      <label class="section-label" for="nickname">
+        <span>Numele tău</span>
+        <small>2–16 caractere</small>
+      </label>
+      <input
+        id="nickname"
+        class="name-input"
+        type="text"
+        minlength="2"
+        maxlength="16"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="ex. Alex">
+
+      <div class="section-label avatar-heading">
+        <span>Avatar</span>
+        <small id="avatar-label">Robot</small>
+      </div>
+      <div class="avatar-grid" id="avatar-grid" role="group" aria-label="Alege avatar"></div>
+      <div class="pid-row">
+        <span>Cod profil: <span class="pid-code" id="pid-code">------</span></span>
+        <button type="button" class="pid-reset" id="pid-reset">Profil nou</button>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="connect" class="action-btn" type="button">Conectează</button>
+      <button id="calibrate" class="action-btn" type="button">Calibrează</button>
+    </div>
+
+    <section class="card" aria-label="Control mișcare">
+      <div class="tilt-layout">
+        <div class="tilt-pad" aria-hidden="true">
+          <div class="tilt-dot" id="tilt-dot"></div>
+        </div>
+        <div>
+          <dl class="axes" aria-label="Axe de înclinare">
+            <div class="axis-box"><dt>Stânga / Dr.</dt><dd id="x">0</dd></div>
+            <div class="axis-box"><dt>Sus / Jos</dt><dd id="y">0</dd></div>
+          </dl>
+          <p class="status-line" id="motion" role="status">Conectează placa pentru calibrare automată.</p>
+        </div>
+      </div>
+      <p class="hint" id="conn-detail">Scutură scurt telefonul în sus pentru a trage în Tancuri 3D.</p>
+    </section>
+  </main>
+
+  <script>
+    const SERVICE_UUID = 'b59a43b0-e84c-4c65-919c-120dbb6fd907';
+    const INPUT_UUID = 'b59a43b1-e84c-4c65-919c-120dbb6fd907';
+    const AVATARS = [
+      { id: 'robot', label: 'Robot' },
+      { id: 'astronaut', label: 'Astronaut' },
+      { id: 'cat', label: 'Pisică' },
+      { id: 'dino', label: 'Dino' },
+      { id: 'fox', label: 'Vulpe' },
+      { id: 'rocket', label: 'Rachetă' },
+      { id: 'ninja', label: 'Ninja' },
+      { id: 'owl', label: 'Bufniță' },
+    ];
+    const STORAGE_NAME = 'ziuapad-name';
+    const STORAGE_AVATAR = 'ziuapad-avatar';
+    const STORAGE_PID = 'ziuapad-pid';
+
+    const connectBtn = document.querySelector('#connect');
+    const calibrateBtn = document.querySelector('#calibrate');
+    const connPill = document.querySelector('#conn-pill');
+    const connection = document.querySelector('#connection');
+    const connDetail = document.querySelector('#conn-detail');
+    const motion = document.querySelector('#motion');
+    const xValue = document.querySelector('#x');
+    const yValue = document.querySelector('#y');
+    const tiltDot = document.querySelector('#tilt-dot');
+    const nicknameInput = document.querySelector('#nickname');
+    const avatarGrid = document.querySelector('#avatar-grid');
+    const avatarLabel = document.querySelector('#avatar-label');
+    const pidCodeEl = document.querySelector('#pid-code');
+    const pidResetBtn = document.querySelector('#pid-reset');
+
+    const encoder = new TextEncoder();
+    let link = null;
+    let sample = null;
+    let neutral = null;
+    let flickFireUntil = 0;
+    let flickCooldownUntil = 0;
+    let waitingForSample = false;
+    let sensorTimer;
+    let wakeLock = null;
+    let profileDirty = false;
+    let nameDebounceTimer;
+
+    function loadStored(key, fallback) {
+      try {
+        return localStorage.getItem(key) || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveStored(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch {}
+    }
+
+    function sanitizeNickname(raw) {
+      return String(raw || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^ -~]/g, '')
+        .replace(/[",\\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 16);
+    }
+
+    function generatePid() {
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 6; i++) {
+        out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+      return out;
+    }
+
+    let playerPid = loadStored(STORAGE_PID, '').replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (playerPid.length < 6) {
+      playerPid = generatePid();
+      saveStored(STORAGE_PID, playerPid);
+    }
+    pidCodeEl.textContent = playerPid;
+
+    pidResetBtn.addEventListener('click', () => {
+      playerPid = generatePid();
+      saveStored(STORAGE_PID, playerPid);
+      pidCodeEl.textContent = playerPid;
+      markProfileDirty();
+    });
+
+    let selectedAvatar = loadStored(STORAGE_AVATAR, 'robot');
+    if (!AVATARS.some((item) => item.id === selectedAvatar)) {
+      selectedAvatar = 'robot';
+    }
+    nicknameInput.value = loadStored(STORAGE_NAME, '').slice(0, 16);
+
+    function buildProfilePacket() {
+      const cleanName = sanitizeNickname(nicknameInput.value);
+      return `P,${selectedAvatar},${playerPid},${cleanName}`;
+    }
+
+    function markProfileDirty() {
+      if (link?.input) {
+        profileDirty = true;
+      }
+    }
+
+    function renderAvatars() {
+      avatarGrid.textContent = '';
+      for (const item of AVATARS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'avatar-btn';
+        btn.dataset.avatar = item.id;
+        btn.setAttribute('aria-label', item.label);
+        btn.setAttribute('aria-pressed', String(item.id === selectedAvatar));
+
+        const img = document.createElement('img');
+        img.src = `avatars/${item.id}.jpg`;
+        img.alt = item.label;
+        img.loading = 'eager';
+        btn.appendChild(img);
+
+        btn.addEventListener('click', () => {
+          selectedAvatar = item.id;
+          saveStored(STORAGE_AVATAR, selectedAvatar);
+          updateAvatarSelection();
+          markProfileDirty();
+        });
+        avatarGrid.appendChild(btn);
+      }
+      updateAvatarSelection();
+    }
+
+    function updateAvatarSelection() {
+      const current = AVATARS.find((item) => item.id === selectedAvatar);
+      avatarLabel.textContent = current ? current.label : '';
+      for (const btn of avatarGrid.querySelectorAll('.avatar-btn')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.avatar === selectedAvatar));
+      }
+    }
+
+    renderAvatars();
+
+    nicknameInput.addEventListener('input', () => {
+      saveStored(STORAGE_NAME, nicknameInput.value.slice(0, 16));
+      clearTimeout(nameDebounceTimer);
+      nameDebounceTimer = setTimeout(markProfileDirty, 220);
+    });
+
+    nicknameInput.addEventListener('change', () => {
+      clearTimeout(nameDebounceTimer);
+      saveStored(STORAGE_NAME, nicknameInput.value.slice(0, 16));
+      markProfileDirty();
+    });
+
+    async function requestWakeLock() {
+      if (document.hidden || !('wakeLock' in navigator) || wakeLock) return;
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        wakeLock = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (wakeLock === sentinel) wakeLock = null;
+        });
+      } catch {}
+    }
+
+    function releaseWakeLock() {
+      const sentinel = wakeLock;
+      wakeLock = null;
+      if (sentinel) {
+        sentinel.release().catch(() => {});
+      }
+    }
+
+    function renderAxes(x, y, firing = false) {
+      xValue.textContent = x;
+      yValue.textContent = y;
+      const offsetX = Math.round((x / 1000) * 32);
+      const offsetY = Math.round((y / 1000) * 32);
+      tiltDot.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+      tiltDot.classList.toggle('firing', firing);
+    }
+
+    function setConnectionState(connected, pillText, detailText) {
+      connPill.classList.toggle('connected', connected);
+      connection.textContent = pillText;
+      connectBtn.classList.toggle('is-connected', connected);
+      connectBtn.textContent = connected ? 'Deconectează' : 'Conectează';
+      if (detailText) connDetail.textContent = detailText;
+    }
+
+    function disconnect(pillText, detailText) {
+      const current = link;
+      link = null;
+      profileDirty = false;
+      if (current?.device.gatt.connected) current.device.gatt.disconnect();
+      setConnectionState(false, pillText, detailText);
+      if (!neutral && !waitingForSample) {
+        releaseWakeLock();
+      }
+    }
+
+    function pauseMotion(message) {
+      clearTimeout(sensorTimer);
+      waitingForSample = false;
+      sample = null;
+      neutral = null;
+      renderAxes(0, 0, false);
+      motion.textContent = message;
+    }
+
+    function beginCalibration(autoMode) {
+      clearTimeout(sensorTimer);
+      requestWakeLock();
+      if (sample) {
+        waitingForSample = false;
+        neutral = sample;
+        motion.textContent = autoMode
+          ? 'Calibrat automat. Înclină telefonul.'
+          : 'Calibrat. Înclină telefonul.';
+      } else {
+        waitingForSample = true;
+        motion.textContent = autoMode
+          ? 'Calibrare automată... Ține telefonul nemișcat.'
+          : 'Ține telefonul nemișcat pentru prima citire.';
+        sensorTimer = setTimeout(() => {
+          waitingForSample = false;
+          motion.textContent = autoMode
+            ? 'Apasă Calibrează pentru a activa senzorii.'
+            : 'Nu apar date de mișcare. Mișcă puțin telefonul sau verifică permisiunea.';
+        }, 2500);
+      }
+    }
+
+    window.addEventListener('devicemotion', (event) => {
+      if (document.hidden || !neutral) return;
+      const now = performance.now();
+      if (now < flickCooldownUntil) return;
+      const lin = event.acceleration;
+      const grav = event.accelerationIncludingGravity;
+      let az = null;
+      if (lin && Number.isFinite(lin.z)) {
+        az = lin.z;
+      } else if (grav && Number.isFinite(grav.z)) {
+        az = grav.z - 9.81;
+      }
+      if (az !== null && az > 5.5) {
+        flickFireUntil = now + 180;
+        flickCooldownUntil = now + 550;
+        if (navigator.vibrate) navigator.vibrate(40);
+      }
+    });
+
+    function screenTilt(beta, gamma) {
+      const radians = Math.PI / 180;
+      const x = -Math.cos(beta * radians) * Math.sin(gamma * radians);
+      const y = Math.sin(beta * radians);
+      const z = Math.cos(beta * radians) * Math.cos(gamma * radians);
+      const angle = (((screen.orientation?.angle ?? window.orientation ?? 0) % 360) + 360) % 360;
+      const [screenX, screenY] = { 0: [x, y], 90: [y, -x], 180: [-x, -y], 270: [-y, x] }[angle] ?? [x, y];
+      return {
+        angle,
+        roll: Math.atan2(-screenX, Math.hypot(screenY, z)) / radians,
+        pitch: Math.atan2(-screenY, z) / radians,
+      };
+    }
+
+    function normalize(delta) {
+      const angle = ((delta + 540) % 360) - 180;
+      const magnitude = Math.max(0, Math.min(1, (Math.abs(angle) - 2) / 28));
+      return Math.round(Math.sign(angle) * magnitude * 1000);
+    }
+
+    window.addEventListener('deviceorientation', ({ beta, gamma }) => {
+      if (document.hidden || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+      sample = screenTilt(beta, gamma);
+      if (neutral && sample.angle !== neutral.angle) {
+        pauseMotion('Ai rotit ecranul. Apasă Calibrează.');
+      } else if (waitingForSample) {
+        clearTimeout(sensorTimer);
+        waitingForSample = false;
+        neutral = sample;
+        motion.textContent = 'Calibrat. Înclină telefonul.';
+        requestWakeLock();
+      }
+    });
+
+    calibrateBtn.addEventListener('click', async () => {
+      const orientationEvent = window.DeviceOrientationEvent;
+      if (!window.isSecureContext || !orientationEvent) {
+        motion.textContent = 'Deschide pagina HTTPS în Chrome pe telefon.';
+        return;
+      }
+      try {
+        if (typeof orientationEvent.requestPermission === 'function'
+            && await orientationEvent.requestPermission() !== 'granted') {
+          motion.textContent = 'Permite accesul la senzorii de mișcare în setările site-ului.';
+          return;
+        }
+      } catch {
+        motion.textContent = 'Accesul la senzorii de mișcare nu a fost acordat.';
+        return;
+      }
+      beginCalibration(false);
+    });
+
+    connectBtn.addEventListener('click', async () => {
+      if (link) {
+        disconnect('Deconectat', 'Bluetooth deconectat.');
+        return;
+      }
+      if (!window.isSecureContext || !navigator.bluetooth) {
+        setConnectionState(false, 'Indisponibil', 'Deschide pagina HTTPS în Chrome pe Android.');
+        return;
+      }
+      connectBtn.disabled = true;
+      connection.textContent = 'Se caută...';
+      connDetail.textContent = 'Alege ZiuaPad din lista Bluetooth.';
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [SERVICE_UUID] }, { name: 'ZiuaPad' }],
+          optionalServices: [SERVICE_UUID],
+        });
+        const attempt = { device, input: null, writing: false };
+        link = attempt;
+        device.addEventListener('gattserverdisconnected', () => {
+          if (link === attempt) {
+            disconnect('Deconectat', 'ZiuaPad s-a deconectat.');
+          }
+        }, { once: true });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        const input = await service.getCharacteristic(INPUT_UUID);
+        if (link !== attempt) return;
+        attempt.input = input;
+        profileDirty = true;
+        setConnectionState(true, 'Conectat', 'Conectat la ZiuaPad. Scutură scurt în sus pentru a trage în Tancuri 3D.');
+        requestWakeLock();
+        beginCalibration(true);
+      } catch (error) {
+        disconnect(
+          'Deconectat',
+          error.name === 'NotFoundError'
+            ? 'Nu ai selectat o placă. Pornește ESP32 și încearcă din nou.'
+            : 'Conexiunea a eșuat. Verifică Bluetooth și deconectează celelalte aplicații de la placă.'
+        );
+      } finally {
+        connectBtn.disabled = false;
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pauseMotion('Apasă Calibrează când revii la pagină.');
+      } else if (link?.input || neutral || waitingForSample) {
+        requestWakeLock();
+      }
+    });
+
+    setInterval(async () => {
+      if (document.hidden) return;
+      const current = link;
+      if (current?.input && !current.writing && profileDirty) {
+        profileDirty = false;
+        current.writing = true;
+        try {
+          const packet = buildProfilePacket();
+          await current.input.writeValueWithResponse(encoder.encode(packet));
+        } catch {
+          profileDirty = true;
+          if (link === current) {
+            disconnect('Deconectat', 'Trimiterea s-a oprit. Reconectează placa.');
+          }
+        } finally {
+          current.writing = false;
+        }
+        return;
+      }
+
+      if (!neutral || !sample) return;
+      const x = normalize(sample.roll - neutral.roll);
+      const y = normalize(sample.pitch - neutral.pitch);
+      const isFiring = performance.now() < flickFireUntil;
+      renderAxes(x, y, isFiring);
+
+      if (!current?.input || current.writing) return;
+      current.writing = true;
+      try {
+        const packet = isFiring ? `T,${x},${y},1` : `T,${x},${y}`;
+        await current.input.writeValueWithResponse(encoder.encode(packet));
+      } catch {
+        if (link === current) {
+          disconnect('Deconectat', 'Trimiterea s-a oprit. Reconectează placa.');
+        }
+      } finally {
+        current.writing = false;
+      }
+    }, 40);
+  </script>
+</body>
+</html>
