@@ -1,16 +1,17 @@
 # Ziua Arduino
 
-Proiect pentru Ziua Arduino de la Facultatea de Informatică. Copiii își aleg o poreclă și un avatar, joacă folosind mișcarea telefonului și își văd rezultatul pe podium. ESP32 leagă jocul de telefon și de panoul fizic cu lumini, butoane și sunet.
+Proiect pentru Ziua Arduino de la Facultatea de Informatică. O singură aplicație pe laptop reunește meniul, jocurile, profilul jucătorului și podiumul. Vizitatorii își aleg un joc din butoanele panoului sau cu mouse-ul și tastatura. Telefonul servește drept controller prin ESP32, iar laptopul poate rula demo-ul și fără hardware.
 
 ## Unde lucrăm
 
 | Folder | Conținut |
 | --- | --- |
-| [`games/`](games/) | Jocurile pentru laptop și citirea comenzilor de la controller |
+| [`games/`](games/) | Aplicația pentru laptop, catalogul de jocuri și preluarea comenzilor |
 | [`ArduinoGamepad/`](ArduinoGamepad/) | Firmware-ul ESP32 și pașii de încărcare și testare |
 | [`android-controller/`](android-controller/) | Aplicația Android care va trimite datele senzorilor |
 | [`docs/protocol.md`](docs/protocol.md) | Contractul BLE, USB serial și comenzile pentru panou |
-| [`docs/panou.md`](docs/panou.md) | Componentele, semnalele și pinii propuși |
+| [`docs/panou.md`](docs/panou.md) | Inventarul senzorilor, comenzilor și indicatorilor cu semnalele și pinii propuși |
+| [`docs/integrare.md`](docs/integrare.md) | Exemple seriale și verificări pentru dezvoltare în paralel |
 | [`docs/jocuri.md`](docs/jocuri.md) | Profilul jucătorului, podiumul și șablonul pentru catalogul coechipierului |
 | [`docs/demo.md`](docs/demo.md) | Parcursul la stand, împărțirea muncii și verificările |
 

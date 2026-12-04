@@ -1,0 +1,7 @@
+{"v":2,"type":"ping","session":42}
+{"v":2,"type":"fx","session":42,"id":1,"led":"red","sound":"tick"}
+{"v":2,"type":"fx","session":42,"id":2,"led":"yellow"}
+{"v":2,"type":"fx","session":42,"id":3,"led":"green","sound":"go"}
+{"v":2,"type":"fx","session":42,"id":4,"sound":"warning"}
+{"v":2,"type":"fx","session":42,"id":5,"sound":"finish"}
+{"v":2,"type":"fx","session":42,"id":6,"led":"off","sound":"off"}
