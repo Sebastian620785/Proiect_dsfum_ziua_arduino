@@ -74,8 +74,15 @@ const Pad = {
       alert('Browserul nu poate citi portul USB. Deschide jocul în Chrome sau Edge.');
       return;
     }
+    if (this.wifiSource) {
+      this.wifiSource.close();
+      this.wifiSource = null;
+      this.open = false;
+      sessionStorage.removeItem('ziuapad-wifi');
+    }
     try {
       const port = await navigator.serial.requestPort();
+      this.userAsked = true;
       await this.start(port);
     } catch (e) {
     }
@@ -160,7 +167,12 @@ const Pad = {
       }
     }
     this._starting = false;
-    if (!opened) return;
+    if (!opened) {
+      if (this.userAsked) alert('Portul COM al plăcii e ocupat. Închide Serial Monitor din Arduino IDE (sau tot Arduino IDE), apoi apasă din nou „Conectează telefonul (ESP32)”.');
+      this.userAsked = false;
+      return;
+    }
+    this.userAsked = false;
 
     this.port = port;
     this.open = true;

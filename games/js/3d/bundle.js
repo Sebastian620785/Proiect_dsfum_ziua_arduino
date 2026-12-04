@@ -80908,6 +80908,9 @@ class Controls {
       return;
     }
     await this.open(port);
+    if (!this.openPorts.has(port)) {
+      alert('Portul COM al plăcii e ocupat. Închide Serial Monitor din Arduino IDE (sau tot Arduino IDE), apoi apasă din nou „Conectează plăcile ESP32”.');
+    }
   }
 
   async closeAll() {
