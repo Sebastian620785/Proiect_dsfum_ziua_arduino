@@ -39,10 +39,6 @@ function select(i) {
 function openGame(i) {
   select(i);
   if (GAMES[i].href) {
-    if (location.protocol === 'file:') {
-      alert('Jocurile 3D pornesc doar prin porneste.bat (din folderul games).');
-      return;
-    }
     location.href = GAMES[i].href;
     return;
   }

@@ -13,9 +13,9 @@ O singură aplicație cu meniu și șase jocuri:
 
 ## Pornire
 
-Dublu-click pe **`porneste.bat`**. Pornește un server local (Python) și deschide meniul în browser. Jocurile 3D au nevoie de el, pentru că browserul nu încarcă modulele JavaScript direct de pe disc. Folosește Chrome sau Edge, singurele care pot citi portul USB al plăcii.
+Dublu-click pe **`index.html`**, în Chrome sau Edge (singurele care pot citi portul USB al plăcii). Merg toate jocurile, și cele 2D, și cele 3D, fără internet și fără server. `porneste.bat` rămâne ca variantă, dacă vreți să le deschideți prin `http://localhost`.
 
-Jocurile 2D se pot deschide și direct, cu dublu-click pe `index.html`.
+**După ce modifici ceva în `js/3d/`**, rulează `python build3d.py` din folderul `games`. Scriptul pune Three.js și jocurile 3D într-un singur fișier, `js/3d/bundle.js`, pe care îl încarcă `3d.html`. Fără pasul ăsta, modificarea nu apare în joc.
 
 ## Tastatură, fără telefon
 
