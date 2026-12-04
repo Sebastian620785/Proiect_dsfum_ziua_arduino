@@ -5,13 +5,23 @@ const KEYMAP = [
   { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter' }
 ];
 const TIMEOUT_MS = 250;
+const DEAD = 0.06;
+const FULL = 0.85;
+
+export function shapeAxis(v) {
+  const a = Math.abs(v);
+  if (a < DEAD) return 0;
+  const u = Math.min(1, (a - DEAD) / (FULL - DEAD));
+  return Math.sign(v) * (0.35 * u + 0.65 * u * u);
+}
 
 export class Controls {
   constructor() {
     this.keys = new Set();
     this.pressed = new Set();
     this.ports = 0;
-    this.players = [0, 1].map(() => ({ x: 0, y: 0, fire: false, fireHeld: false, navX: 0, source: 'tastatură', phone: null, latch: false }));
+    this.players = [0, 1].map(() => ({ x: 0, y: 0, fire: false, fireHeld: false, navX: 0, hold: 0, confirm: false, armed: false, source: 'tastatură', phone: null, latch: false }));
+    this.reconnect();
     addEventListener('keydown', e => {
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
@@ -30,11 +40,12 @@ export class Controls {
       const k = KEYMAP[i];
       const ph = p.phone;
       p.navX = 0;
+      p.confirm = false;
       if (ph && ph.active && now - ph.at < TIMEOUT_MS) {
-        p.x = ph.x;
-        p.y = ph.y;
-        p.fire = ph.edge;
-        p.fireHeld = ph.b;
+        p.x = approach(p.x, shapeAxis(ph.x), 18, dt);
+        p.y = approach(p.y, shapeAxis(ph.y), 18, dt);
+        p.fire = ph.edge || this.hit(k.fire);
+        p.fireHeld = ph.b || this.keys.has(k.fire);
         ph.edge = false;
         p.source = 'telefon';
         if (Math.abs(p.x) > 0.6 && !p.latch) {
@@ -42,7 +53,16 @@ export class Controls {
           p.latch = true;
         }
         if (Math.abs(p.x) < 0.3) p.latch = false;
+        if (p.y < 0.2) p.armed = true;
+        if (p.armed && p.y > 0.5 && Math.abs(p.x) < 0.5) p.hold += dt;
+        else p.hold = Math.max(0, p.hold - dt * 2);
+        if (p.hold >= 1) {
+          p.hold = 0;
+          p.armed = false;
+          p.confirm = true;
+        }
       } else {
+        p.hold = 0;
         p.x = approach(p.x, this.key(k.right) - this.key(k.left), 10, dt);
         p.y = approach(p.y, this.key(k.up) - this.key(k.down), 10, dt);
         p.fire = this.hit(k.fire);
@@ -58,6 +78,24 @@ export class Controls {
     const phones = this.players.filter(p => p.source === 'telefon').length;
     if (!this.ports) return 'Niciun controller conectat · se joacă de la tastatură';
     return 'Plăci conectate: ' + this.ports + ' · telefoane active: ' + phones;
+  }
+
+  async reconnect() {
+    if (!('serial' in navigator)) return;
+    try {
+      for (const port of await navigator.serial.getPorts()) this.open(port);
+    } catch (e) {
+    }
+  }
+
+  async open(port) {
+    try {
+      await port.open({ baudRate: 115200 });
+    } catch (e) {
+      return;
+    }
+    this.ports++;
+    this.read(port);
   }
 
   async connect() {

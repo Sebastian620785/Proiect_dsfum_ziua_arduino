@@ -1,7 +1,7 @@
 export const PLAYER_COLORS = ['#e63946', '#3a86ff'];
 const HINTS = [
-  'A / D sau înclină telefonul · Space sau FOC = gata',
-  '← / → sau înclină telefonul · Enter sau FOC = gata'
+  'A / D sau înclină telefonul · Space, FOC sau ține înainte = gata',
+  '← / → sau înclină telefonul · Enter, FOC sau ține înainte = gata'
 ];
 const IDLE = { x: 0, y: 0, fire: false, fireHeld: false, navX: 0, source: 'calculator' };
 
@@ -43,6 +43,7 @@ export class Match {
   stepPhase(dt, inp) {
     if (this.phase === 'select') {
       inp.forEach((p, i) => {
+        this.halves[i].style.setProperty('--hold', this.ready[i] ? 0 : Math.min(1, p.hold || 0));
         if (this.ready[i]) return;
         if (p.navX) {
           const n = this.options.length;
@@ -50,7 +51,7 @@ export class Match {
           this.onChoose(i, this.options[this.choice[i]]);
           this.renderSelect(i);
         }
-        if (p.fire) {
+        if (p.fire || p.confirm) {
           this.ready[i] = true;
           this.renderSelect(i);
         }
@@ -76,7 +77,7 @@ export class Match {
       }
     } else if (this.phase === 'end') {
       this.timer -= dt;
-      if (this.timer <= 0 && (inp[0].fire || inp[1].fire || this.bot[0] && this.bot[1])) {
+      if (this.timer <= 0 && (inp[0].fire || inp[1].fire || inp[0].confirm || inp[1].confirm || this.bot[0] && this.bot[1])) {
         this.center.innerHTML = '';
         this.phase = 'select';
         this.ready = [this.bot[0], this.bot[1]];
@@ -91,7 +92,7 @@ export class Match {
     this.phase = 'end';
     this.timer = 1.5;
     this.center.innerHTML = '<div class="win" style="--c:' + PLAYER_COLORS[winner] + '">JUCĂTORUL ' + (winner + 1) + ' A CÂȘTIGAT!</div>' +
-      '<div class="sub">' + line + '</div><div class="sub">Apasă FOC (Space / Enter) pentru încă o rundă · Esc pentru meniu</div>';
+      '<div class="sub">' + line + '</div><div class="sub">FOC, Space / Enter sau ține telefonul înainte pentru încă o rundă · Esc pentru meniu</div>';
   }
 
   renderSelect(i) {

@@ -24,13 +24,25 @@ Dublu-click pe **`index.html`**, în Chrome sau Edge (singurele care pot citi po
 
 ## Telefon prin ESP32
 
-În jocurile 3D, butonul **Conectează plăcile ESP32** deschide portul COM. Formatul pentru doi jucători și butonul FOC sunt descrise în [propunerea pentru doi jucători](../docs/propunere-2-jucatori.md). Aplicația citește și formatul v1 de acum, cu un singur telefon pe jucătorul 1.
+În meniu, butonul **Conectează telefonul (ESP32)** deschide portul COM o singură dată. Conexiunea rămâne activă cât treci de la un joc 2D la altul, iar jocurile 3D o redeschid singure când intri în ele. Dacă nu, apasă **Conectează plăcile ESP32** din pagina 3D.
+
+Cu telefonul, în meniu: înclini stânga / dreapta ca să alegi jocul și ții telefonul înainte o secundă ca să îl pornești. Bara colorată de sub card arată cât mai ai de ținut. În ecranul de alegere 3D, ținutul înainte înseamnă „gata”, la fel ca butonul FOC.
+
+Laptopul face mișcarea mai precisă:
+- zonă moartă de 6% în centru, ca tremuratul mâinii să nu miște nimic;
+- curbă care dă mișcări fine la înclinări mici;
+- netezire a celor 25 de mesaje pe secundă.
+
+Dacă telefonul nu mai trimite date 250 ms, comanda trece pe tastatură. O tastă apăsată are mereu prioritate față de telefon.
+
+Formatul pentru doi jucători și butonul FOC sunt descrise în [propunerea pentru doi jucători](../docs/propunere-2-jucatori.md). Aplicația citește și formatul v1 de acum, cu un singur telefon pe jucătorul 1.
 
 ## Structură
 
 | Fișier | Rol |
 | --- | --- |
 | `index.html`, `js/main.js` | Meniul cu toate jocurile |
+| `js/pad.js`, `js/input.js` | Citirea plăcii prin Web Serial și combinarea telefon + tastatură pentru jocurile 2D |
 | `js/games/*.js` | Jocurile 2D, desenate pe canvas |
 | `3d.html`, `js/3d/app.js` | Pagina jocurilor 3D și ecranul împărțit |
 | `js/3d/controls.js` | Tastatura și citirea plăcilor ESP32 prin Web Serial |

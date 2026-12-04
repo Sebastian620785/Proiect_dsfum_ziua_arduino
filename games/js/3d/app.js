@@ -16,6 +16,7 @@ const controls = new Controls();
 const ui = document.getElementById('ui');
 const game = params.get('joc') === 'curse' ? new Curse3D(ui) : new Tancuri(ui);
 window.game = game;
+window.controls = controls;
 document.title = game.title + ' · ZiuaPad';
 document.getElementById('name').textContent = game.title;
 const status = document.getElementById('status');

@@ -44,6 +44,7 @@ Jocurile citesc deja ambele variante și formatul v1 de acum (fișierul `games/j
 - Telefonul se ține **orizontal**, ca un volan: `x` = înclinare stânga–dreapta, `y` = înclinare față–spate (față = accelerație).
 - Un buton mare și rotund în dreapta, sub degetul mare: **FOC / NITRO**.
 - Butonul **Calibrează**, ecranul care nu se stinge și reconectare automată la `ZiuaPad`.
+- **Înclinare precisă cu giroscopul:** citiți `Sensor.TYPE_GAME_ROTATION_VECTOR`, care combină giroscopul cu accelerometrul. Răspunde mai repede și tremură mai puțin decât accelerometrul singur. Dacă telefonul nu îl are, folosiți `TYPE_GRAVITY`. Unghiul se transformă în axă: **±30° = ±1000**, iar peste 30° rămâne 1000. Trimiteți valoarea brută, fără zonă moartă și fără netezire: laptopul face deja ambele.
 
 ## 4. Opțional
 

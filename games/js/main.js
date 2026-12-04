@@ -22,7 +22,9 @@ const cards = GAMES.map((g, i) => {
   el.querySelector('h3').textContent = g.name;
   el.querySelector('p').textContent = g.tag;
   el.addEventListener('click', () => openGame(i));
-  el.addEventListener('mouseenter', () => select(i));
+  el.addEventListener('mousemove', e => {
+    if (e.movementX || e.movementY) select(i);
+  });
   document.getElementById('cards').appendChild(el);
   return { el, ctx: el.querySelector('canvas').getContext('2d'), scene: g.make(), ix: 0, iy: 0 };
 });
@@ -30,6 +32,8 @@ const cards = GAMES.map((g, i) => {
 let selected = 0;
 let active = null;
 let last = performance.now();
+const padStatus = document.getElementById('padStatus');
+const tilt = { latchX: false, repeat: 0, hold: 0, armed: false };
 
 function select(i) {
   selected = (i + cards.length) % cards.length;
@@ -51,6 +55,7 @@ function openGame(i) {
 
 function closeGame() {
   active = null;
+  tilt.armed = false;
   playEl.classList.add('hidden');
   menuEl.classList.remove('hidden');
 }
@@ -85,6 +90,43 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter') openGame(selected);
 });
 document.getElementById('back').addEventListener('click', closeGame);
+document.getElementById('connect').addEventListener('click', e => {
+  e.currentTarget.blur();
+  Pad.connect();
+});
+
+function menuTilt(dt) {
+  const card = cards[selected].el;
+  if (!Input.phone) {
+    tilt.hold = 0;
+    tilt.latchX = false;
+    card.style.setProperty('--hold', 0);
+    return;
+  }
+  const x = Input.x;
+  const y = Input.y;
+  if (Math.abs(x) > 0.5) {
+    tilt.repeat -= dt;
+    if (!tilt.latchX || tilt.repeat <= 0) {
+      select(selected + Math.sign(x));
+      tilt.latchX = true;
+      tilt.repeat = 0.8;
+      tilt.hold = 0;
+    }
+  } else if (Math.abs(x) < 0.25) {
+    tilt.latchX = false;
+  }
+  if (y < 0.2) tilt.armed = true;
+  if (tilt.armed && y > 0.5 && Math.abs(x) < 0.5) tilt.hold += dt;
+  else tilt.hold = Math.max(0, tilt.hold - dt * 2);
+  cards.forEach(c => c.el.style.setProperty('--hold', c.el === cards[selected].el ? Math.min(1, tilt.hold) : 0));
+  if (tilt.hold >= 1) {
+    tilt.hold = 0;
+    tilt.armed = false;
+    card.style.setProperty('--hold', 0);
+    openGame(selected);
+  }
+}
 
 function frame(now) {
   const dt = Math.min(0.033, (now - last) / 1000);
@@ -96,6 +138,7 @@ function frame(now) {
     active.draw(stageCtx);
     if (!active.hideTilt) drawTilt(stageCtx, Input.x, Input.y);
   } else {
+    menuTilt(dt);
     for (const c of cards) {
       const a = c.scene.autopilot();
       c.ix = approach(c.ix, a.x, 8, dt);
@@ -105,12 +148,15 @@ function frame(now) {
       c.scene.draw(c.ctx);
     }
   }
+  padStatus.textContent = Pad.status();
+  padStatus.classList.toggle('on', Pad.fresh());
   requestAnimationFrame(frame);
 }
 
 const params = new URLSearchParams(location.search);
 const demo = params.has('demo');
 Input.init();
+Pad.reconnect();
 select(0);
 const startGame = GAMES.findIndex(g => g.id === params.get('joc'));
 if (startGame >= 0) {

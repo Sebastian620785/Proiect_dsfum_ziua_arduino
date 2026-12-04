@@ -2,6 +2,7 @@ const Input = {
   keys: new Set(),
   x: 0,
   y: 0,
+  phone: false,
   source: 'TASTATURĂ',
 
   init() {
@@ -15,9 +16,17 @@ const Input = {
   },
 
   update(dt) {
-    const tx = this.has('ArrowRight', 'KeyD') - this.has('ArrowLeft', 'KeyA');
-    const ty = this.has('ArrowUp', 'KeyW') - this.has('ArrowDown', 'KeyS');
-    this.x = approach(this.x, tx, 8, dt);
-    this.y = approach(this.y, ty, 8, dt);
+    const kx = this.has('ArrowRight', 'KeyD') - this.has('ArrowLeft', 'KeyA');
+    const ky = this.has('ArrowUp', 'KeyW') - this.has('ArrowDown', 'KeyS');
+    this.phone = Pad.fresh() && !kx && !ky;
+    if (this.phone) {
+      this.x = approach(this.x, shapeAxis(Pad.x), 18, dt);
+      this.y = approach(this.y, shapeAxis(Pad.y), 18, dt);
+      this.source = 'TELEFON';
+    } else {
+      this.x = approach(this.x, kx, 8, dt);
+      this.y = approach(this.y, ky, 8, dt);
+      this.source = 'TASTATURĂ';
+    }
   }
 };

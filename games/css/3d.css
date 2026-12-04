@@ -449,3 +449,14 @@ body {
   background: #3bff6e;
   box-shadow: 0 0 24px #3bff6e;
 }
+
+.select::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  bottom: 6px;
+  height: 6px;
+  border-radius: 3px;
+  width: calc(var(--hold, 0) * (100% - 36px));
+  background: var(--c);
+}

@@ -80767,13 +80767,23 @@ const KEYMAP = [
   { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter' }
 ];
 const TIMEOUT_MS = 250;
+const DEAD = 0.06;
+const FULL = 0.85;
+
+function shapeAxis(v) {
+  const a = Math.abs(v);
+  if (a < DEAD) return 0;
+  const u = Math.min(1, (a - DEAD) / (FULL - DEAD));
+  return Math.sign(v) * (0.35 * u + 0.65 * u * u);
+}
 
 class Controls {
   constructor() {
     this.keys = new Set();
     this.pressed = new Set();
     this.ports = 0;
-    this.players = [0, 1].map(() => ({ x: 0, y: 0, fire: false, fireHeld: false, navX: 0, source: 'tastatură', phone: null, latch: false }));
+    this.players = [0, 1].map(() => ({ x: 0, y: 0, fire: false, fireHeld: false, navX: 0, hold: 0, confirm: false, armed: false, source: 'tastatură', phone: null, latch: false }));
+    this.reconnect();
     addEventListener('keydown', e => {
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
@@ -80792,11 +80802,12 @@ class Controls {
       const k = KEYMAP[i];
       const ph = p.phone;
       p.navX = 0;
+      p.confirm = false;
       if (ph && ph.active && now - ph.at < TIMEOUT_MS) {
-        p.x = ph.x;
-        p.y = ph.y;
-        p.fire = ph.edge;
-        p.fireHeld = ph.b;
+        p.x = approach(p.x, shapeAxis(ph.x), 18, dt);
+        p.y = approach(p.y, shapeAxis(ph.y), 18, dt);
+        p.fire = ph.edge || this.hit(k.fire);
+        p.fireHeld = ph.b || this.keys.has(k.fire);
         ph.edge = false;
         p.source = 'telefon';
         if (Math.abs(p.x) > 0.6 && !p.latch) {
@@ -80804,7 +80815,16 @@ class Controls {
           p.latch = true;
         }
         if (Math.abs(p.x) < 0.3) p.latch = false;
+        if (p.y < 0.2) p.armed = true;
+        if (p.armed && p.y > 0.5 && Math.abs(p.x) < 0.5) p.hold += dt;
+        else p.hold = Math.max(0, p.hold - dt * 2);
+        if (p.hold >= 1) {
+          p.hold = 0;
+          p.armed = false;
+          p.confirm = true;
+        }
       } else {
+        p.hold = 0;
         p.x = approach(p.x, this.key(k.right) - this.key(k.left), 10, dt);
         p.y = approach(p.y, this.key(k.up) - this.key(k.down), 10, dt);
         p.fire = this.hit(k.fire);
@@ -80820,6 +80840,24 @@ class Controls {
     const phones = this.players.filter(p => p.source === 'telefon').length;
     if (!this.ports) return 'Niciun controller conectat · se joacă de la tastatură';
     return 'Plăci conectate: ' + this.ports + ' · telefoane active: ' + phones;
+  }
+
+  async reconnect() {
+    if (!('serial' in navigator)) return;
+    try {
+      for (const port of await navigator.serial.getPorts()) this.open(port);
+    } catch (e) {
+    }
+  }
+
+  async open(port) {
+    try {
+      await port.open({ baudRate: 115200 });
+    } catch (e) {
+      return;
+    }
+    this.ports++;
+    this.read(port);
   }
 
   async connect() {
@@ -80897,7 +80935,7 @@ class Controls {
   }
 }
 
-return { Controls };
+return { shapeAxis, Controls };
 })();
 __m['fx'] = (function () {
 'use strict';
@@ -81126,8 +81164,8 @@ __m['match'] = (function () {
 'use strict';
 const PLAYER_COLORS = ['#e63946', '#3a86ff'];
 const HINTS = [
-  'A / D sau înclină telefonul · Space sau FOC = gata',
-  '← / → sau înclină telefonul · Enter sau FOC = gata'
+  'A / D sau înclină telefonul · Space, FOC sau ține înainte = gata',
+  '← / → sau înclină telefonul · Enter, FOC sau ține înainte = gata'
 ];
 const IDLE = { x: 0, y: 0, fire: false, fireHeld: false, navX: 0, source: 'calculator' };
 
@@ -81169,6 +81207,7 @@ class Match {
   stepPhase(dt, inp) {
     if (this.phase === 'select') {
       inp.forEach((p, i) => {
+        this.halves[i].style.setProperty('--hold', this.ready[i] ? 0 : Math.min(1, p.hold || 0));
         if (this.ready[i]) return;
         if (p.navX) {
           const n = this.options.length;
@@ -81176,7 +81215,7 @@ class Match {
           this.onChoose(i, this.options[this.choice[i]]);
           this.renderSelect(i);
         }
-        if (p.fire) {
+        if (p.fire || p.confirm) {
           this.ready[i] = true;
           this.renderSelect(i);
         }
@@ -81202,7 +81241,7 @@ class Match {
       }
     } else if (this.phase === 'end') {
       this.timer -= dt;
-      if (this.timer <= 0 && (inp[0].fire || inp[1].fire || this.bot[0] && this.bot[1])) {
+      if (this.timer <= 0 && (inp[0].fire || inp[1].fire || inp[0].confirm || inp[1].confirm || this.bot[0] && this.bot[1])) {
         this.center.innerHTML = '';
         this.phase = 'select';
         this.ready = [this.bot[0], this.bot[1]];
@@ -81217,7 +81256,7 @@ class Match {
     this.phase = 'end';
     this.timer = 1.5;
     this.center.innerHTML = '<div class="win" style="--c:' + PLAYER_COLORS[winner] + '">JUCĂTORUL ' + (winner + 1) + ' A CÂȘTIGAT!</div>' +
-      '<div class="sub">' + line + '</div><div class="sub">Apasă FOC (Space / Enter) pentru încă o rundă · Esc pentru meniu</div>';
+      '<div class="sub">' + line + '</div><div class="sub">FOC, Space / Enter sau ține telefonul înainte pentru încă o rundă · Esc pentru meniu</div>';
   }
 
   renderSelect(i) {
@@ -82492,6 +82531,7 @@ const controls = new Controls();
 const ui = document.getElementById('ui');
 const game = params.get('joc') === 'curse' ? new Curse3D(ui) : new Tancuri(ui);
 window.game = game;
+window.controls = controls;
 document.title = game.title + ' · ZiuaPad';
 document.getElementById('name').textContent = game.title;
 const status = document.getElementById('status');
