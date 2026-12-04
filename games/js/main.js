@@ -1,0 +1,115 @@
+const GAMES = [
+  { id: 'curse', name: 'Curse', tag: 'Ține telefonul ca pe un volan și ocolește mașinile.', color: '#ff5d73', make: () => new Curse(), keys: '← → volan · ↑ accelerezi · ↓ frânezi' },
+  { id: 'labirint', name: 'Labirint', tag: 'Înclină tabla și du bila până la steag.', color: '#8b5cf6', make: () => new Labirint(), keys: 'săgețile înclină tabla' },
+  { id: 'spatiu', name: 'Salvare în spațiu', tag: 'Pilotează racheta și salvează astronauții.', color: '#3fa9f5', make: () => new Spatiu(), keys: 'săgețile mișcă racheta' },
+  { id: 'elicopter', name: 'Elicopter', tag: 'Zboară printre turnuri și culege stele.', color: '#ffb703', make: () => new Elicopter(), keys: '↑ urci · ↓ cobori' }
+];
+
+const menuEl = document.getElementById('menu');
+const playEl = document.getElementById('play');
+const stage = document.getElementById('stage');
+const stageCtx = stage.getContext('2d');
+const titleEl = document.getElementById('title');
+const keysEl = document.getElementById('keys');
+
+const cards = GAMES.map((g, i) => {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.style.setProperty('--c', g.color);
+  el.innerHTML = '<canvas width="640" height="360"></canvas><div class="info"><span class="badge"></span><h3></h3><p></p></div>';
+  el.querySelector('h3').textContent = g.name;
+  el.querySelector('p').textContent = g.tag;
+  el.addEventListener('click', () => openGame(i));
+  el.addEventListener('mouseenter', () => select(i));
+  document.getElementById('cards').appendChild(el);
+  return { el, ctx: el.querySelector('canvas').getContext('2d'), scene: g.make(), ix: 0, iy: 0 };
+});
+
+let selected = 0;
+let active = null;
+let last = performance.now();
+
+function select(i) {
+  selected = (i + cards.length) % cards.length;
+  cards.forEach((c, k) => c.el.classList.toggle('selected', k === selected));
+}
+
+function openGame(i) {
+  select(i);
+  active = GAMES[i].make();
+  titleEl.textContent = GAMES[i].name;
+  keysEl.textContent = GAMES[i].keys;
+  menuEl.classList.add('hidden');
+  playEl.classList.remove('hidden');
+}
+
+function closeGame() {
+  active = null;
+  playEl.classList.add('hidden');
+  menuEl.classList.remove('hidden');
+}
+
+function drawTilt(ctx, x, y) {
+  const cx = W - 70;
+  const cy = H - 70;
+  circle(ctx, cx, cy, 48);
+  paint(ctx, 'rgba(255,255,255,0.85)', 4);
+  ctx.strokeStyle = 'rgba(29,43,83,0.3)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, cy);
+  ctx.lineTo(cx + 40, cy);
+  ctx.moveTo(cx, cy - 40);
+  ctx.lineTo(cx, cy + 40);
+  ctx.stroke();
+  circle(ctx, cx + x * 34, cy - y * 34, 12);
+  paint(ctx, '#ff5d73', 4);
+  outlinedText(ctx, Input.source, cx, cy - 64, 16, '#ffffff', 'center');
+}
+
+addEventListener('keydown', e => {
+  if (active) {
+    if (e.code === 'Escape') closeGame();
+    return;
+  }
+  if (e.code === 'ArrowRight') select(selected + 1);
+  if (e.code === 'ArrowLeft') select(selected - 1);
+  if (e.code === 'ArrowDown') select(selected + 2);
+  if (e.code === 'ArrowUp') select(selected - 2);
+  if (e.code === 'Enter') openGame(selected);
+});
+document.getElementById('back').addEventListener('click', closeGame);
+
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000);
+  last = now;
+  Input.update(dt);
+  if (active) {
+    active.update(dt, demo ? active.autopilot() : Input);
+    stageCtx.setTransform(2, 0, 0, 2, 0, 0);
+    active.draw(stageCtx);
+    if (!active.hideTilt) drawTilt(stageCtx, Input.x, Input.y);
+  } else {
+    for (const c of cards) {
+      const a = c.scene.autopilot();
+      c.ix = approach(c.ix, a.x, 8, dt);
+      c.iy = approach(c.iy, a.y, 8, dt);
+      c.scene.update(dt, { x: c.ix, y: c.iy });
+      c.ctx.setTransform(2 / 3, 0, 0, 2 / 3, 0, 0);
+      c.scene.draw(c.ctx);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+const params = new URLSearchParams(location.search);
+const demo = params.has('demo');
+Input.init();
+select(0);
+const startGame = GAMES.findIndex(g => g.id === params.get('joc'));
+if (startGame >= 0) {
+  openGame(startGame);
+  const skip = Number(params.get('t')) || 0;
+  for (let i = 0; i < skip * 60; i++) active.update(1 / 60, active.autopilot());
+}
+requestAnimationFrame(frame);
