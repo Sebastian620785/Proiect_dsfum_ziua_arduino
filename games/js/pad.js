@@ -1,6 +1,7 @@
 const PAD_TIMEOUT_MS = 250;
 const PAD_DEAD = 0.06;
 const PAD_FULL = 0.85;
+const WIFI_URL = 'http://localhost:8766/stream';
 
 function shapeAxis(v) {
   const a = Math.abs(v);
@@ -15,15 +16,18 @@ const Pad = {
   x: 0,
   y: 0,
   at: 0,
+  wifiSource: null,
 
   fresh() {
     return this.open && this.phone && performance.now() - this.at < PAD_TIMEOUT_MS;
   },
 
   status() {
+    if (this.wifiSource && !this.open) return 'Pornește telefon/server.py pe laptop';
     if (!this.open) return 'Telefon neconectat · se joacă de la tastatură';
-    if (!this.fresh()) return 'Placa e conectată · așteptăm telefonul';
-    return 'Telefon conectat';
+    const via = this.wifiSource ? 'Wi-Fi' : 'ESP32';
+    if (!this.fresh()) return 'Conectat prin ' + via + ' · așteptăm telefonul';
+    return 'Telefon conectat prin ' + via;
   },
 
   async connect() {
@@ -38,7 +42,26 @@ const Pad = {
     }
   },
 
+  wifi() {
+    if (this.wifiSource) return;
+    sessionStorage.setItem('ziuapad-wifi', '1');
+    const es = new EventSource(WIFI_URL);
+    this.wifiSource = es;
+    es.onmessage = e => {
+      this.open = true;
+      this.line(e.data);
+    };
+    es.onerror = () => {
+      this.open = false;
+      this.phone = false;
+    };
+  },
+
   async reconnect() {
+    if (sessionStorage.getItem('ziuapad-wifi')) {
+      this.wifi();
+      return;
+    }
     if (!('serial' in navigator) || this.open) return;
     try {
       const ports = await navigator.serial.getPorts();

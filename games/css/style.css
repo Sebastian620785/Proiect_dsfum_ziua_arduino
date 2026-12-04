@@ -196,6 +196,10 @@ footer {
   box-shadow: 0 4px 0 #1d2b53;
 }
 
+.pad button.alt {
+  background: #fff;
+}
+
 #padStatus {
   font-weight: 800;
   font-size: 15px;

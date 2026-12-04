@@ -37,11 +37,28 @@ Dacă telefonul nu mai trimite date 250 ms, comanda trece pe tastatură. O tast�
 
 Formatul pentru doi jucători și butonul FOC sunt descrise în [propunerea pentru doi jucători](../docs/propunere-2-jucatori.md). Aplicația citește și formatul v1 de acum, cu un singur telefon pe jucătorul 1.
 
+## Probă cu telefonul prin Wi-Fi, fără ESP32
+
+Pentru teste înainte să fie gata plăcuța și aplicația Android. Telefonul trimite înclinarea printr-o pagină web. Laptopul o primește în același format ca de la ESP32, deci se testează exact codul jocurilor.
+
+1. Telefonul și laptopul trebuie să fie în aceeași rețea Wi-Fi. Dacă rețeaua facultății nu lasă dispozitivele să se vadă între ele, pornește hotspot pe telefon și conectează laptopul la el.
+2. Pe laptop, dublu-click pe `telefon/porneste-telefon.bat`. La prima pornire, Windows întreabă de firewall: bifează **Private networks** și apasă **Allow**. Fereastra afișează o adresă de forma `http://192.168.x.x:8766`.
+3. Pe telefon, în Chrome, deschide adresa afișată. Dacă pagina spune că senzorii sunt blocați:
+   - deschide `chrome://flags/#unsafely-treat-insecure-origin-as-secure`;
+   - scrie aceeași adresă și pune **Enabled**;
+   - apasă **Relaunch**.
+4. Pe telefon:
+   - alege **Jucător 1**;
+   - ține telefonul orizontal, ca pe un volan, și apasă **Calibrează**;
+   - dacă stânga și dreapta sau față și spate ies pe dos, bifează căsuța de inversare.
+5. Pe laptop, deschide `index.html` și apasă **Telefon prin Wi-Fi (test)**. Eticheta de lângă buton devine „Telefon conectat prin Wi-Fi”. Jocurile 3D folosesc aceeași conexiune. Un al doilea telefon poate intra ca **Jucător 2**.
+
 ## Structură
 
 | Fișier | Rol |
 | --- | --- |
 | `index.html`, `js/main.js` | Meniul cu toate jocurile |
+| `telefon/` | Serverul și pagina pentru proba cu telefonul prin Wi-Fi |
 | `js/pad.js`, `js/input.js` | Citirea plăcii prin Web Serial și combinarea telefon + tastatură pentru jocurile 2D |
 | `js/games/*.js` | Jocurile 2D, desenate pe canvas |
 | `3d.html`, `js/3d/app.js` | Pagina jocurilor 3D și ecranul împărțit |

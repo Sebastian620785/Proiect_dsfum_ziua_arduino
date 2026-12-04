@@ -80,7 +80,26 @@ export class Controls {
     return 'Plăci conectate: ' + this.ports + ' · telefoane active: ' + phones;
   }
 
+  wifi() {
+    const slot = { player: null };
+    const es = new EventSource('http://localhost:8766/stream');
+    let open = false;
+    es.onmessage = e => {
+      if (!open) {
+        open = true;
+        this.ports++;
+      }
+      this.line(slot, e.data);
+    };
+    es.onerror = () => {
+      if (open) this.ports--;
+      open = false;
+      this.players.forEach(p => { p.phone = null; });
+    };
+  }
+
   async reconnect() {
+    if (sessionStorage.getItem('ziuapad-wifi')) this.wifi();
     if (!('serial' in navigator)) return;
     try {
       for (const port of await navigator.serial.getPorts()) this.open(port);

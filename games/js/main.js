@@ -94,6 +94,10 @@ document.getElementById('connect').addEventListener('click', e => {
   e.currentTarget.blur();
   Pad.connect();
 });
+document.getElementById('wifi').addEventListener('click', e => {
+  e.currentTarget.blur();
+  Pad.wifi();
+});
 
 function menuTilt(dt) {
   const card = cards[selected].el;
