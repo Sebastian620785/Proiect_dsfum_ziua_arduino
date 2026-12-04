@@ -786,3 +786,45 @@ footer {
   border-color: #e63946;
 }
 
+
+.qr-card {
+  width: min(760px, 100%);
+}
+
+.qr-body {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+#qrCanvas {
+  width: 300px;
+  height: 300px;
+  flex: none;
+  border: 5px solid #1d2b53;
+  border-radius: 18px;
+  image-rendering: pixelated;
+}
+
+.qr-steps {
+  padding-left: 26px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #1d2b53;
+}
+
+.qr-steps li + li {
+  margin-top: 10px;
+}
+
+.qr-link {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 17px;
+  color: #5b6b8c;
+}
+
+.qr-link b {
+  color: #1d2b53;
+}

@@ -24,6 +24,8 @@ Dublu-click pe **`index.html`**, în Chrome sau Edge (singurele care pot citi po
 
 ## Telefon prin ESP32
 
+**Conectarea jucătorilor:** în meniu, apasă **Scanează QR**. Pe ecran apare un cod QR spre controllerul web (`https://ziuapad.vercel.app/`). Copiii îl scanează cu camera, își scriu porecla, aleg avatarul, apasă **Conectează → ZiuaPad** și **Calibrează**. Fereastra se închide singură când se conectează un telefon. Adresa se schimbă din `CONTROLLER_URL`, în `js/qrmenu.js`. Codul QR e generat local de `js/qr.js`, fără internet.
+
 În meniu, butonul **Conectează telefonul (ESP32)** deschide portul COM o singură dată. Conexiunea rămâne activă cât treci de la un joc 2D la altul, iar jocurile 3D o redeschid singure când intri în ele. Dacă nu, apasă **Conectează plăcile ESP32** din pagina 3D.
 
 Cu telefonul, în meniu: înclini stânga / dreapta ca să alegi jocul și ții telefonul înainte o secundă ca să îl pornești. Bara colorată de sub card arată cât mai ai de ținut. În ecranul de alegere 3D, ținutul înainte înseamnă „gata”, la fel ca butonul FOC.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ZiuaPad Arcade</title>
-  <link rel="stylesheet" href="css/style.css?v=202612042246">
+  <link rel="stylesheet" href="css/style.css?v=202612042258">
 </head>
 <body>
   <canvas id="confetti" aria-hidden="true"></canvas>
@@ -56,6 +56,7 @@
         </div>
 
         <div class="top-actions">
+          <button id="openQr" class="btn-pill btn-white">Scanează QR</button>
           <button id="openPodium" class="btn-pill btn-gold">Podium</button>
           <button id="muteBtn" class="btn-pill btn-white">Sunet: On</button>
           <button id="newPlayerBtn" class="btn-pill btn-coral">Alt jucător</button>
@@ -117,6 +118,25 @@
     </div>
   </div>
 
+  <!-- QR pentru telefon -->
+  <div id="qrOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card qr-card">
+      <div class="podium-modal-head">
+        <h2>Joacă de pe telefon</h2>
+        <button id="closeQr" class="btn-close" aria-label="Închide">×</button>
+      </div>
+      <div class="qr-body">
+        <canvas id="qrCanvas" width="400" height="400"></canvas>
+        <ol class="qr-steps">
+          <li><b>Scanează</b> codul cu camera telefonului.</li>
+          <li>Scrie-ți <b>porecla</b> și alege un <b>avatar</b>.</li>
+          <li>Apasă <b>Conectează → ZiuaPad</b>, apoi <b>Calibrează</b>.</li>
+        </ol>
+      </div>
+      <p class="qr-link">sau deschide în Chrome: <b id="qrLink"></b></p>
+    </div>
+  </div>
+
   <!-- 4. Podium -->
   <div id="podiumOverlay" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-card podium-modal">
@@ -133,16 +153,18 @@
     </div>
   </div>
 
-  <script src="js/draw.js?v=202612042246"></script>
-  <script src="js/arcade.js?v=202612042246"></script>
-  <script src="js/pad.js?v=202612042246"></script>
-  <script src="js/input.js?v=202612042246"></script>
-  <script src="js/games/curse.js?v=202612042246"></script>
-  <script src="js/games/labirint.js?v=202612042246"></script>
-  <script src="js/games/spatiu.js?v=202612042246"></script>
-  <script src="js/games/elicopter.js?v=202612042246"></script>
-  <script src="js/games/doodle.js?v=202612042246"></script>
-  <script src="js/games/postere.js?v=202612042246"></script>
-  <script src="js/main.js?v=202612042246"></script>
+  <script src="js/draw.js?v=202612042258"></script>
+  <script src="js/arcade.js?v=202612042258"></script>
+  <script src="js/pad.js?v=202612042258"></script>
+  <script src="js/input.js?v=202612042258"></script>
+  <script src="js/games/curse.js?v=202612042258"></script>
+  <script src="js/games/labirint.js?v=202612042258"></script>
+  <script src="js/games/spatiu.js?v=202612042258"></script>
+  <script src="js/games/elicopter.js?v=202612042258"></script>
+  <script src="js/games/doodle.js?v=202612042258"></script>
+  <script src="js/games/postere.js?v=202612042258"></script>
+  <script src="js/qr.js?v=202612042258"></script>
+  <script src="js/main.js?v=202612042258"></script>
+  <script src="js/qrmenu.js?v=202612042258"></script>
 </body>
 </html>
