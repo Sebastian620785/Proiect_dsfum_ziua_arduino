@@ -3,6 +3,11 @@ const PAD_DEAD = 0.06;
 const PAD_FULL = 0.85;
 const WIFI_URL = 'http://localhost:8766/stream';
 
+function isUsbPort(port) {
+  const info = port.getInfo ? port.getInfo() : {};
+  return !!info.usbVendorId;
+}
+
 function shapeAxis(v) {
   const a = Math.abs(v);
   if (a < PAD_DEAD) return 0;
@@ -80,12 +85,20 @@ const Pad = {
       this.open = false;
       sessionStorage.removeItem('ziuapad-wifi');
     }
+    let port;
     try {
-      const port = await navigator.serial.requestPort();
-      this.userAsked = true;
-      await this.start(port);
+      port = await navigator.serial.requestPort();
     } catch (e) {
+      if (e && e.name !== 'NotFoundError') alert('Nu pot alege portul: ' + (e.message || e));
+      return;
     }
+    if (!isUsbPort(port)) {
+      alert('Ai ales un port Bluetooth, nu placa. Alege portul USB al plăcii, de exemplu „FT232R USB UART (COM7)” sau „USB Serial”.');
+      return;
+    }
+    if (this.port !== port) await this.close();
+    this.userAsked = true;
+    await this.start(port);
   },
 
   wifi() {
@@ -110,7 +123,7 @@ const Pad = {
     }
     if (!('serial' in navigator) || this.open || this._starting) return;
     try {
-      const ports = await navigator.serial.getPorts();
+      const ports = (await navigator.serial.getPorts()).filter(isUsbPort);
       if (ports.length) await this.start(ports[0]);
     } catch (e) {
     }
@@ -155,12 +168,18 @@ const Pad = {
     if (this.open || this._starting) return;
     this._starting = true;
     let opened = false;
+    let lastError = '';
     for (let attempt = 0; attempt < 6; attempt++) {
       try {
         await port.open({ baudRate: 115200 });
         opened = true;
         break;
       } catch (e) {
+        lastError = (e && e.message) || String(e);
+        if (e && e.name === 'InvalidStateError') {
+          opened = true;
+          break;
+        }
         if (attempt < 5) {
           await new Promise(r => setTimeout(r, 250));
         }
@@ -168,7 +187,7 @@ const Pad = {
     }
     this._starting = false;
     if (!opened) {
-      if (this.userAsked) alert('Portul COM al plăcii e ocupat. Închide Serial Monitor din Arduino IDE (sau tot Arduino IDE), apoi apasă din nou „Conectează telefonul (ESP32)”.');
+      if (this.userAsked) alert('Nu pot deschide portul plăcii: ' + lastError + ' · Dacă e ocupat, închide Serial Monitor, Arduino IDE sau alt tab cu jocul, apoi apasă din nou „Conectează telefonul (ESP32)”.');
       this.userAsked = false;
       return;
     }

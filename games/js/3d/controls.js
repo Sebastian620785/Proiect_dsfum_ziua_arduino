@@ -104,7 +104,9 @@ export class Controls {
     if (sessionStorage.getItem('ziuapad-wifi')) this.wifi();
     if (!('serial' in navigator)) return;
     try {
-      for (const port of await navigator.serial.getPorts()) this.open(port);
+      for (const port of await navigator.serial.getPorts()) {
+        if (port.getInfo && port.getInfo().usbVendorId) this.open(port);
+      }
     } catch (e) {
     }
   }
@@ -143,6 +145,10 @@ export class Controls {
     try {
       port = await navigator.serial.requestPort();
     } catch (e) {
+      return;
+    }
+    if (!(port.getInfo && port.getInfo().usbVendorId)) {
+      alert('Ai ales un port Bluetooth, nu placa. Alege portul USB al plăcii, de exemplu „FT232R USB UART (COM7)” sau „USB Serial”.');
       return;
     }
     await this.open(port);
