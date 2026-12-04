@@ -66,6 +66,8 @@ ESP32 trimite periodic câte o stare completă, cu o țintă de 25 mesaje pe sec
 
 Jocul folosește primul mesaj valid ca reper pentru contoarele butoanelor, inclusiv după reconectare, repornire sau expirarea stării. La mesajele următoare, un contor modificat declanșează cel mult o acțiune pentru butonul respectiv pe actualizare. O apăsare ținută se citește separat din `down`. Dacă nu sosește o stare validă timp de **250 ms**, jocul centrează axele, eliberează butoanele și tratează senzorii ca indisponibili până la o stare nouă. Jocul poate păstra comanda din tastatură disponibilă.
 
+În [meniul comun](jocuri.md#selectarea-jocului), aplicația mapează `buttons.action` la următorul joc și `buttons.start` la confirmare. Meniul funcționează cu panoul pe USB v2 chiar și când `connected:false` pentru telefon.
+
 ### USB v2 · comenzi laptop → ESP32
 
 După prima stare v2, jocul trimite imediat `ping` cu `session` curent, apoi repetă la fiecare **500 ms**. `ping` menține ieșirile disponibile și nu primește răspuns individual.
@@ -106,3 +108,5 @@ Se ignoră mesajele cu altă versiune, alt `session`, tip necunoscut sau, pentru
 1. Cu USB v1, jocul folosește axele, ține panoul dezactivat și omite comenzile seriale.
 2. Cu USB v2, jocul folosește tot ce este disponibil în `state`. Câmpurile `null` și lista `outputs` permit ca panoul să fie montat treptat.
 3. Jocul tratează evenimentele de joc și starea serială separat. Animația numărătorii inverse pornește după ceasul jocului, iar LED-urile și sunetele o urmează când placa este disponibilă.
+
+[Ghidul de integrare](integrare.md) conține secvențe NDJSON de intrare și ieșire pentru testarea acestui contract.

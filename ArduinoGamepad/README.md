@@ -20,3 +20,5 @@ Aplicația controllerului va trebui să trimită valorile senzorilor periodic. C
 Vezi [protocolul ZiuaPad](../docs/protocol.md) pentru UUID-urile complete și formatul ieșirii USB serial.
 
 Versiunea actuală folosește ESP32 și cablul USB. Butoanele, LED-urile, potențiometrul, senzorul de distanță și cele două buzzere sunt descrise în [planul panoului](../docs/panou.md) și în contractul USB v2.
+
+Pentru dezvoltarea panoului pe rând, folosește [probele de integrare](../docs/integrare.md). Ele conțin stările seriale așteptate și comenzi de probă pentru fiecare culoare și fiecare buzzer.
