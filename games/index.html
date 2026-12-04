@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZiuaPad Arcade</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="menu" class="screen">
+    <header>
+      <h1>ZiuaPad <span>Arcade</span></h1>
+      <p>Înclină telefonul și joacă!</p>
+    </header>
+    <main id="cards"></main>
+    <footer>← → alegi jocul · Enter pornești · Esc te întorci în meniu</footer>
+  </div>
+
+  <div id="play" class="screen hidden">
+    <div class="bar">
+      <button id="back">← Meniu</button>
+      <h2 id="title"></h2>
+      <span id="keys"></span>
+    </div>
+    <canvas id="stage" width="1920" height="1080"></canvas>
+  </div>
+
+  <script src="js/draw.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/games/curse.js"></script>
+  <script src="js/games/labirint.js"></script>
+  <script src="js/games/spatiu.js"></script>
+  <script src="js/games/elicopter.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

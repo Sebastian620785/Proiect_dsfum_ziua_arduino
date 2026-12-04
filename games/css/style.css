@@ -1,0 +1,173 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #1d2b53;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 210, 63, 0.45) 0 90px, transparent 91px),
+    radial-gradient(circle at 90% 85%, rgba(241, 91, 181, 0.45) 0 160px, transparent 161px),
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, 0.18) 0 60px, transparent 61px),
+    linear-gradient(135deg, #6a5cff, #3fa9f5 55%, #2ec4b6);
+}
+
+.hidden {
+  display: none !important;
+}
+
+#menu {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 32px 14px;
+  gap: 26px;
+}
+
+header {
+  text-align: center;
+}
+
+h1 {
+  font: 900 60px "Segoe UI Black", "Arial Black", sans-serif;
+  color: #fff;
+  letter-spacing: 1px;
+  -webkit-text-stroke: 10px #1d2b53;
+  paint-order: stroke fill;
+  text-shadow: 0 7px 0 #1d2b53;
+}
+
+h1 span {
+  color: #ffd23f;
+}
+
+header p {
+  font: 900 22px "Segoe UI Black", "Arial Black", sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 5px #1d2b53;
+  paint-order: stroke fill;
+}
+
+#cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 28px;
+  width: min(1180px, 100%, calc((100vh - 350px) * 1.75));
+}
+
+.card {
+  background: #fff;
+  border: 5px solid #1d2b53;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 9px 0 #1d2b53;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.card canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-bottom: 5px solid #1d2b53;
+}
+
+.card .info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 12px;
+}
+
+.card .badge {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 4px solid #1d2b53;
+  background: var(--c);
+}
+
+.card h3 {
+  font: 900 24px "Segoe UI Black", "Arial Black", sans-serif;
+  color: var(--c);
+  -webkit-text-stroke: 7px #1d2b53;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}
+
+.card p {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.card.selected {
+  transform: translateY(-6px) rotate(-0.6deg);
+  box-shadow: 0 15px 0 #1d2b53, 0 0 0 8px #ffd23f;
+}
+
+footer {
+  color: #fff;
+  font-weight: 800;
+  font-size: 17px;
+  text-shadow: 0 2px 0 #1d2b53;
+}
+
+#play {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #1d2b53;
+}
+
+#stage,
+.bar {
+  width: min(100vw, calc((100vh - 70px) * 16 / 9));
+}
+
+#stage {
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #fff;
+  padding: 0 8px;
+}
+
+.bar button {
+  font: 900 18px "Segoe UI Black", "Arial Black", sans-serif;
+  color: #1d2b53;
+  background: #ffd23f;
+  border: 0;
+  border-radius: 14px;
+  padding: 7px 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0b1330;
+}
+
+.bar h2 {
+  font: 900 26px "Segoe UI Black", "Arial Black", sans-serif;
+}
+
+.bar span {
+  margin-left: auto;
+  font-weight: 700;
+  opacity: 0.85;
+}
