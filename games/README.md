@@ -1,5 +1,5 @@
 # Jocuri pentru laptop
 
-Primul joc este cursa. Telefonul controlează direcția prin axa `x`.
+Coechipierul responsabil de jocuri completează catalogul după [șablonul comun](../docs/jocuri.md). Aici vor intra implementările pentru laptop și interfața comună de profil și podium.
 
-Pentru dezvoltare, testează jocul cu tastatura. Când implementezi citirea de pe USB, folosește un obiect JSON pe linie la **115200 baud**, conform [protocolului ZiuaPad](../docs/protocol.md#esp32--laptop-prin-usb-serial). Transformă `x` din intervalul `[-1000, 1000]` în `[-1, 1]` și centrează direcția când controlul telefonului devine inactiv sau fluxul serial se întrerupe.
+Pentru dezvoltare, testează jocul cu tastatura și cu exemplele din [protocolul ZiuaPad](../docs/protocol.md). Axele vin ca întregi în `[-1000, 1000]` prin USB serial la **115200 baud**. Jocul le poate normaliza împărțindu-le la `1000`. Când telefonul devine inactiv, centrează doar axele telefonului. Când expiră fluxul serial, tratează și panoul ca indisponibil.
